@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="조소냐·종이나라 아크릴 물감으로 타미야 도료 색을 맞추는 배합 계산기 (비공식)">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>타미야 색 조색기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&family=Do+Hyeon&display=swap">
+<style>
+/* Layout: workbench — left = target paint rack, right = sticky mixing tray; owned-paint shelf below */
+:root{
+  --bg:#eef0ec; --surface:#fbfcfa; --surface-2:#e3e6e0; --fg:#1f2421; --muted:#5d665f;
+  --line:#cfd4cc; --accent:#2f6b4f; --accent-fg:#ffffff; --accent-soft:#d6e6dc;
+  --good:#2f7d4a; --ok:#9a7a12; --warn:#b4532a;
+  --f-display:"Do Hyeon","IBM Plex Sans KR",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141816; --surface:#1c211e; --surface-2:#262c28; --fg:#e7ebe6; --muted:#9aa49c;
+  --line:#343b36; --accent:#6fbf94; --accent-fg:#0d1a12; --accent-soft:#23382c;
+  --good:#6cc38b; --ok:#d9b54a; --warn:#e48a62; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141816; --surface:#1c211e; --surface-2:#262c28; --fg:#e7ebe6; --muted:#9aa49c;
+  --line:#343b36; --accent:#6fbf94; --accent-fg:#0d1a12; --accent-soft:#23382c;
+  --good:#6cc38b; --ok:#d9b54a; --warn:#e48a62; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,4.4vw,40px);line-height:1.1;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 small{display:block;font-family:var(--f-body);font-size:14px;color:var(--muted);font-weight:400;margin-top:6px;letter-spacing:0}
+h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0;text-wrap:balance}
+.label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:860px){.sticky{position:static}}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input[type="search"],select{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:8px 11px;min-width:0}
+input[type="search"]{flex:1 1 200px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:7px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+
+/* tamiya rack */
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:560px;overflow-y:auto;padding:2px;scrollbar-gutter:stable}
+.sw{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--fg);padding:0}
+.sw:hover{border-color:var(--muted)}
+.sw[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.sw .cap{height:46px;position:relative}
+.sw .cap.metal::after,.big.metal::after,.mini.metal::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.45) 48%,rgba(255,255,255,0) 66%)}
+.sw .meta{padding:5px 7px 6px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.sw .code{font-family:var(--f-mono);font-weight:600;font-size:12.5px}
+.sw .nm{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.custom{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);flex-wrap:wrap}
+input[type="color"]{width:44px;height:34px;border:1px solid var(--line);border-radius:6px;padding:2px;background:var(--surface-2);cursor:pointer}
+
+/* result tray */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cmp-col{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cmp-cap{display:flex;justify-content:space-between;gap:6px;font-size:13px;flex-wrap:wrap}
+.cmp-cap b{font-weight:600}
+.cmp-cap .mono{color:var(--muted);font-size:12px}
+.big{height:120px;position:relative;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+.big span{font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.82);color:#1f2421}
+.target-info{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:6px}
+.target-info .code{font-family:var(--f-mono);font-weight:600;font-size:20px}
+.target-info .nm{font-size:16px}
+.finish{font-size:12px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:8px;padding:9px 12px;margin:10px 0}
+.note.warn{color:var(--fg);border-left:3px solid var(--warn)}
+.opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.recipes{display:flex;flex-direction:column;gap:10px}
+.recipe{border:1px solid var(--line);border-radius:9px;padding:12px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;background:var(--surface)}
+.recipe{cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.recipe:hover{border-color:var(--muted)}
+.recipe.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.recipe:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.recipe .mix{width:52px;height:52px;border-radius:50%;border:1px solid var(--line)}
+.rhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.de{font-family:var(--f-mono);font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.de.g,.match.g{color:var(--good)} .de.o,.match.o{color:var(--ok)} .de.w,.match.w{color:var(--warn)}
+.cnt{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.cnt.simple{background:var(--accent-soft);color:var(--accent)}
+.match{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;font-weight:600}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;border:1px solid var(--line);margin-bottom:8px}
+.parts{display:flex;flex-direction:column;gap:3px;font-size:14px}
+.part{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.part i{width:14px;height:14px;border-radius:3px;border:1px solid var(--line);display:block}
+.part .p{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-weight:600}
+.part .pct{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:44px;text-align:right}
+.busy{color:var(--muted);font-size:14px;padding:16px 0}
+.muted{color:var(--muted);font-size:12.5px}
+.buytips{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+.buytips:empty{display:none}
+.buy-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.buy-empty,.buy-note,.buy-sum{margin:0;font-size:13px;color:var(--muted)}
+.buy-sum{color:var(--fg);margin-bottom:8px}
+.buy{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--surface-2)}
+.buy-sw{width:34px;height:34px;border-radius:7px;border:1px solid var(--line)}
+.buy-title{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
+.buy-gain{font-size:13px;margin:2px 0 4px}
+.buy-gain .match{font-size:13px}
+.buy-parts{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px}
+.pl{display:inline-flex;align-items:center;gap:5px}
+.pl i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.own-btn{white-space:nowrap}
+@media (max-width:480px){.buy{grid-template-columns:34px minmax(0,1fr)}.buy .own-btn{grid-column:2;justify-self:start}}
+.cat-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table.cat{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+.cat th,.cat td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+.cat th{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:.03em}
+.cat tr:last-child td{border-bottom:none}
+.cat .num{text-align:right}
+.code-link{font:inherit;font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:5px;padding:1px 6px;cursor:pointer}
+.code-link:hover{border-color:var(--accent)}
+#catResult{display:flex;flex-direction:column;gap:6px}
+.btn:disabled{opacity:.55;cursor:default}
+
+/* owned paints */
+details.shelf{margin-bottom:20px;padding:0}
+details.shelf summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px;border-radius:10px}
+details.shelf summary::-webkit-details-marker{display:none}
+details.shelf summary:hover{background:var(--surface-2)}
+details.shelf summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sh-title{display:flex;align-items:baseline;gap:8px}
+.sh-title h2{font-size:20px}
+.sh-count{font-size:13px;color:var(--muted)}
+.sh-strip{display:flex;flex-wrap:wrap;gap:3px;flex:1 1 200px;min-width:0}
+.sh-strip i{width:18px;height:18px;border-radius:4px;border:1px solid var(--line);display:block}
+.sh-toggle{font-size:13px;color:var(--accent);font-weight:500;margin-left:auto;white-space:nowrap}
+.chev{display:inline-block;transition:transform .15s}
+details.shelf[open] .chev{transform:rotate(180deg)}
+details.shelf .sh-close,details.shelf[open] .sh-open{display:none}
+details.shelf[open] .sh-close{display:inline}
+details.shelf[open] summary{border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.sh-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.sh-body .note{margin:0}
+.sh-body .io{margin:0}
+.sh-controls{margin:0}
+.brand{display:inline-block;font-size:10.5px;font-weight:600;padding:0 6px;border-radius:4px;vertical-align:1px;margin-right:4px;line-height:1.6}
+.b-jn{background:#e8eefb;color:#2a4f9c}
+.b-my{background:#f3ece2;color:#7a5520}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .b-jn{background:#22314f;color:#a8c2f2}:root:not([data-theme="light"]) .b-my{background:#3a2f22;color:#e3c494}}
+:root[data-theme="dark"] .b-jn{background:#22314f;color:#a8c2f2}
+:root[data-theme="dark"] .b-my{background:#3a2f22;color:#e3c494}
+.paint{position:relative}
+.del{position:absolute;top:4px;right:5px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;border-radius:4px}
+.del:hover{color:var(--warn);background:var(--surface-2)}
+.brand-tabs .chip span{opacity:.7;font-size:12px}
+#newName{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 10px;flex:1 1 160px;min-width:0}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.chk input{accent-color:var(--accent)}
+section.kit{margin-top:20px}
+.kit-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kit-bar select{flex:0 1 260px}
+#kitNew{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:8px 11px;flex:1 1 200px;min-width:0}
+.kit-tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.btn.danger{color:var(--warn)}
+#kitMsg{margin:8px 0}
+.kit-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px}
+.kit-empty{grid-column:1/-1;font-size:14px;color:var(--muted);background:var(--surface-2);border:1px dashed var(--line);border-radius:9px;padding:16px;line-height:1.7}
+.kit-empty b{color:var(--fg);font-weight:500}
+.kit-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;border:1px solid var(--line);border-radius:9px;padding:11px;background:var(--surface)}
+.kit-sw{display:flex;border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+.kit-sw span{width:30px;height:56px;display:block}
+.kit-title{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-bottom:5px;font-size:14px}
+.kit-title .match{font-size:13px}
+.kit-memo{width:100%;margin-top:7px;font:inherit;font-size:13px;color:var(--fg);background:var(--surface-2);border:1px solid transparent;border-radius:6px;padding:5px 8px}
+.kit-memo:hover,.kit-memo:focus{border-color:var(--line)}
+.kit-act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.kit-act .btn{font-size:12px;padding:4px 9px;white-space:nowrap}
+.kit-del{position:static}
+@media (max-width:480px){.kit-item{grid-template-columns:auto minmax(0,1fr)}.kit-act{grid-column:1/-1;flex-direction:row;justify-content:space-between}}
+.save-btn{margin-left:auto;font-size:12px;padding:3px 9px}
+.save-btn:disabled{color:var(--good);border-color:var(--good);opacity:1}
+.paints{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.paint{display:grid;grid-template-columns:auto 38px minmax(0,1fr);gap:9px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface)}
+.paint.off{opacity:.5}
+.paint input[type="checkbox"]{width:17px;height:17px;accent-color:var(--accent)}
+.paint input[type="color"]{width:38px;height:30px}
+.paint .pn{font-size:13.5px;line-height:1.25;min-width:0}
+.paint .pn small{display:block;color:var(--muted);font-size:11.5px}
+.mod{font-size:10.5px;color:var(--accent);font-weight:500}
+
+.io{border:1px dashed var(--line);border-radius:9px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:9px;background:var(--surface-2)}
+.io-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.io-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.io-k{font-size:12.5px;color:var(--muted);min-width:52px}
+.io .btn{background:var(--surface)}
+.btn.primary{background:var(--accent)!important;color:var(--accent-fg);border-color:var(--accent)}
+label.btn{display:inline-block}
+textarea{width:100%;font-family:var(--f-mono);font-size:12.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 10px;resize:vertical;margin-bottom:8px}
+.io-msg{margin:0;font-size:13px;min-height:1.2em}
+.io-msg.err{color:var(--warn)} .io-msg.ok{color:var(--good)}
+details.help{margin-top:20px}
+details.help summary{cursor:pointer;font-weight:500}
+details.help ul{margin:10px 0 0;padding-left:20px;color:var(--muted);max-width:72ch}
+details.help li{margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== Design refresh: workbench look, equal 1·2 panels ===== */
+:root{--shadow:0 1px 2px rgba(24,38,30,.05),0 10px 28px -14px rgba(24,38,30,.18);--radius:14px;--ring:0 0 0 3px var(--accent-soft)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -14px rgba(0,0,0,.6)}
+body{background:
+  radial-gradient(1200px 500px at 85% -10%,var(--accent-soft),transparent 60%),
+  var(--bg);background-attachment:fixed}
+.wrap{padding-block:30px 72px}
+header.top{margin-bottom:14px;align-items:center}
+.brandmark{display:flex;align-items:center;gap:14px}
+.mark{width:50px;height:50px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.12))}
+h1{font-size:clamp(30px,4.6vw,42px)}
+.paintband{height:8px;border-radius:4px;margin-bottom:22px;opacity:.95;
+  background:linear-gradient(90deg,#1d1d1d 0 7%,#4b4b2f 7% 15%,#3b4b2f 15% 23%,#6a7a4b 23% 31%,#b8984b 31% 39%,#c8a87a 39% 47%,#e8b890 47% 55%,#b6222b 55% 63%,#5b2b25 63% 71%,#1b3b7a 71% 79%,#8ab0c8 79% 87%,#8a8c8c 87% 94%,#efefea 94% 100%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+
+.panel{border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+h2{display:flex;align-items:center;gap:10px;font-size:23px}
+.step{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-fg);
+  font-family:var(--f-mono);font-size:14px;font-weight:600;flex:none}
+.panel-head{margin-bottom:16px}
+
+/* equal columns; on wide screens both panels share one height and scroll inside */
+.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (min-width:861px){
+  .grid{align-items:stretch}
+  .grid>.panel{height:clamp(640px,calc(100vh - 150px),900px);display:flex;flex-direction:column;overflow:hidden}
+  .rack{flex:1 1 auto;min-height:0;max-height:none}
+  .scroll-area{flex:1 1 auto;min-height:0;overflow-y:auto;margin-right:-10px;padding-right:10px;scrollbar-gutter:stable}
+  .big{height:104px}
+}
+@media (max-width:860px){.rack{max-height:440px}}
+.scroll-area{display:flex;flex-direction:column}
+.scroll-area>#finishNote:empty{display:none}
+
+/* inputs & buttons */
+input[type="search"],select,#kitNew,#newName{border-radius:9px;padding:9px 12px;transition:border-color .12s,box-shadow .12s}
+input[type="search"]:focus,select:focus,#kitNew:focus,#newName:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+.btn{border-radius:9px;padding:7px 13px;font-weight:500;transition:border-color .12s,background .12s,transform .06s}
+.btn:active{transform:translateY(1px)}
+.btn.primary:hover{filter:brightness(1.06)}
+.chip{padding:6px 13px;transition:background .12s,border-color .12s}
+.chip:hover{border-color:var(--accent)}
+
+/* rack: paint-pot tiles */
+.rack{gap:10px;padding:4px 4px 8px;grid-auto-rows:max-content;align-content:start}
+.sw .cap{flex:none}
+.scroll-area>*{flex:none}
+.sw{border-radius:11px;transition:transform .1s,box-shadow .12s,border-color .12s;position:relative}
+.sw:hover{transform:translateY(-2px);box-shadow:0 6px 14px -8px rgba(0,0,0,.35)}
+.sw .cap{height:54px;box-shadow:inset 0 -10px 14px rgba(0,0,0,.10),inset 0 8px 10px rgba(255,255,255,.10)}
+.sw[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 8px 18px -10px rgba(0,0,0,.4)}
+.sw[aria-pressed="true"]::before{content:"✓";position:absolute;top:5px;right:6px;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:700;display:grid;place-items:center;z-index:1}
+.sw .meta{padding:6px 8px 7px}
+.custom{margin-top:12px;padding-top:12px}
+
+/* tray */
+.target-info{margin-bottom:10px}
+.target-info .code{font-size:22px}
+.compare{gap:10px;margin-bottom:6px}
+.big{border-radius:12px;box-shadow:inset 0 -14px 24px rgba(0,0,0,.10),inset 0 10px 18px rgba(255,255,255,.08)}
+.cmp-cap b{font-size:13.5px}
+.opts{margin:10px 0 12px;padding:8px 10px;background:var(--surface-2);border-radius:10px}
+.opts select{background:var(--surface)}
+.recipe{border-radius:12px;padding:13px 14px;grid-template-columns:56px minmax(0,1fr)}
+.recipe:hover{border-color:var(--accent)}
+.recipe.sel{box-shadow:0 0 0 2px var(--accent)}
+.recipe .mix{width:56px;height:56px;box-shadow:inset 0 -8px 12px rgba(0,0,0,.12),0 0 0 3px var(--surface),0 0 0 4px var(--line)}
+.bar{height:12px;border-radius:6px}
+.save-btn{background:transparent}
+.save-btn:hover{background:var(--surface)}
+.buy{border-radius:12px}
+
+/* shelf + notebook */
+details.shelf summary{padding:16px 20px}
+.kit-item{border-radius:12px}
+.kit-sw{border-radius:9px}
+.kit-sw span{height:60px}
+.note{border-radius:10px}
+details.help{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+@media (prefers-reduced-motion:reduce){.sw:hover{transform:none}}
+
+/* RGB add row */
+.custom{flex-direction:column;align-items:stretch;gap:8px}
+.custom-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px}
+.rgb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rgb-f{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface-2)}
+.rgb-f span{font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted);padding:0 8px;background:var(--surface)}
+.rgb-f:nth-of-type(1) span{color:#c0392b}.rgb-f:nth-of-type(2) span{color:#2e8b57}.rgb-f:nth-of-type(3) span{color:#2f6db5}
+.rgb-f input{font:inherit;font-family:var(--f-mono);font-size:14px;width:58px;border:none;background:transparent;color:var(--fg);padding:7px 6px}
+.rgb-f.hex input{width:88px;text-transform:uppercase}
+.rgb-f:focus-within{border-color:var(--accent);box-shadow:var(--ring)}
+.rgb-f input:focus{outline:none}
+#myName{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;flex:1 1 180px;min-width:0}
+#myName:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+#rgbMsg{margin:0}
+#rgbMsg:empty{display:none}
+.sw.mine .code{color:var(--accent)}
+.chip span.mono{font-size:11.5px;opacity:.75}
+
+/* scale mode + card header */
+.opts-sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.gram-opts{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.g-f input{width:64px}
+.g-f span:last-child{background:transparent;padding:0 8px 0 2px}
+.rtop{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.rtop .rhead{margin-bottom:0;min-width:0}
+.rtop .save-btn{margin-left:0;flex:none}
+.part .p{min-width:52px;text-align:right}
+.scale-warn{margin:8px 0 0;font-size:12.5px;color:var(--fg);background:var(--surface-2);border-left:3px solid var(--ok);border-radius:6px;padding:6px 9px}
+
+/* fit 1·2 panels to one screen: panel height = viewport minus a small margin; top header kept compact */
+@media (min-width:861px){
+  .wrap{padding-block:18px 56px}
+  header.top{margin-bottom:10px}
+  .mark{width:40px;height:40px}
+  h1{font-size:clamp(26px,3.2vw,34px)}
+  h1 small{margin-top:3px;font-size:13px}
+  .paintband{height:6px;margin-bottom:14px}
+  details.shelf{margin-bottom:14px}
+  details.shelf summary{padding:11px 18px}
+  .grid{scroll-margin-top:10px}
+  .grid>.panel{height:calc(100vh - 24px);height:var(--panelH,calc(100dvh - 24px));min-height:520px;max-height:1100px;padding:16px 18px}
+  .panel-head{margin-bottom:10px}
+  h2{font-size:21px}
+  .tray .target-info{margin-bottom:6px}
+  .tray .target-info .code{font-size:20px}
+  .big{height:clamp(56px,10vh,104px)}
+  .tray .opts{margin:8px 0 10px;padding:6px 10px}
+  .tray .compare{margin-bottom:4px}
+}
+@media (min-width:861px) and (max-height:820px){
+  .big{height:48px}
+  .tray .opts{gap:6px}
+  .tray .opts .label{font-size:11px}
+  .cmp-cap{font-size:12px}
+  .recipe{padding:10px 12px}
+}
+
+.foot{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.7;max-width:80ch}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brandmark">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="19" r="12" fill="#b8984b"/><circle cx="30" cy="19" r="12" fill="#4b5b2b" opacity=".9"/><circle cx="24" cy="30" r="12" fill="#3a6aa8" opacity=".85"/></svg>
+      <h1>타미야 색 조색기<small>조소냐 · 종이나라 아크릴로 타미야 도료 색을 맞추는 배합표</small></h1>
+    </div>
+  </header>
+  <div class="paintband" aria-hidden="true"></div>
+
+  <details id="shelf" class="panel shelf">
+    <summary>
+      <span class="sh-title"><h2 id="h-shelf">내 물감</h2><span class="sh-count mono"><span id="ownedCount">0</span>종</span><span id="brandCounts" class="sh-count"></span></span>
+      <span id="shelfStrip" class="sh-strip" aria-hidden="true"></span>
+      <span class="sh-toggle"><span class="sh-open">편집하기</span><span class="sh-close">접기</span> <span class="chev" aria-hidden="true">▾</span></span>
+    </summary>
+    <div class="sh-body">
+      <div class="controls sh-controls">
+        <button id="myDefault" class="btn">내 물감만</button>
+        <button id="allOn" class="btn">전체 선택</button>
+        <button id="allOff" class="btn">전체 해제</button>
+        <button id="resetColors" class="btn">색 보정 초기화</button>
+      </div>
+    <p class="note" style="margin-top:0">갖고 있는 물감만 체크하세요. 브랜드가 달라도 아크릴끼리는 섞어서 계산해요. 색값은 라벨 색을 본뜬 근사치라, 실제 물감과 다르면 색상 칸을 눌러 맞추세요. 목록에 없는 물감은 아래에서 직접 추가할 수 있어요. 설정은 이 브라우저에 저장돼요.</p>
+    <div class="chips brand-tabs" role="group" aria-label="브랜드">
+      <button class="chip" data-bv="all" aria-pressed="true">전체 <span class="mono">0</span></button>
+      <button class="chip" data-bv="js" aria-pressed="false">조소냐 <span class="mono">0</span></button>
+      <button class="chip" data-bv="jn" aria-pressed="false">종이나라 <span class="mono">0</span></button>
+      <button class="chip" data-bv="my" aria-pressed="false">기타 <span class="mono">0</span></button>
+    </div>
+    <div id="paints" class="paints"></div>
+    <div class="io">
+      <div class="io-head"><strong>물감 직접 추가</strong><span class="label">목록에 없는 색 · 다른 브랜드</span></div>
+      <div class="io-row">
+        <select id="newBrand" aria-label="브랜드"><option value="jn">종이나라</option><option value="js">조소냐</option><option value="my">기타 브랜드</option></select>
+        <input id="newName" type="text" maxlength="40" placeholder="물감 이름 (예: 진한 초록)" aria-label="물감 이름">
+        <input id="newHex" type="color" value="#3a7a4a" aria-label="물감 색">
+        <label class="chk"><input id="newMetal" type="checkbox"> 메탈릭</label>
+        <button id="addPaint" class="btn primary">물감 추가</button>
+      </div>
+    </div>
+    <div class="io" aria-labelledby="h-io">
+      <div class="io-head"><strong id="h-io">물감 목록 저장 · 내보내기</strong><span class="label">보유 여부 · 색 보정값 · 프라모델 조색 노트</span></div>
+      <div class="io-row">
+        <span class="io-k">파일</span>
+        <button id="exportFile" class="btn primary">JSON 파일로 내보내기</button>
+        <label class="btn" for="importFile">파일 불러오기</label>
+        <input id="importFile" type="file" accept=".json,application/json,text/plain" hidden>
+      </div>
+      <div class="io-row" id="cloudRow" hidden>
+        <span class="io-k">내 계정</span>
+        <button id="cloudSave" class="btn primary">계정에 저장</button>
+        <button id="cloudLoad" class="btn">계정에서 불러오기</button>
+        <span id="cloudInfo" class="label"></span>
+      </div>
+      <div class="io-row">
+        <span class="io-k">텍스트</span>
+        <button id="copyText" class="btn">텍스트로 복사</button>
+        <button id="toggleText" class="btn" aria-expanded="false" aria-controls="ioTextBox">텍스트 붙여넣어 불러오기</button>
+      </div>
+      <div id="ioTextBox" hidden>
+        <textarea id="ioText" rows="6" spellcheck="false" aria-label="물감 목록 JSON 텍스트" placeholder="내보낸 JSON 텍스트를 여기에 붙여넣으세요"></textarea>
+        <div class="io-row"><button id="applyText" class="btn primary">이 내용으로 불러오기</button></div>
+      </div>
+      <p id="ioMsg" class="io-msg" role="status"></p>
+    </div>
+    <div class="io">
+      <div class="io-head"><strong>다음에 살 물감 추천</strong><span class="label">타미야 전체 색 기준</span></div>
+      <p class="buy-note" style="margin:0">체크 해제된 물감을 하나씩 더해 보고, 타미야 색을 가장 많이 맞출 수 있게 해 주는 물감 순서로 보여 줘요. 미보유 물감이 많으면 20~30초쯤 걸려요.</p>
+      <div class="io-row"><button id="runCatalog" class="btn primary">구매 우선순위 분석</button></div>
+      <div id="catResult"></div>
+    </div>
+    </div>
+  </details>
+
+  <div class="grid">
+    <!-- target rack -->
+    <section class="panel picker" aria-labelledby="h-target">
+      <div class="panel-head"><h2 id="h-target"><span class="step">1</span>만들 타미야 색 고르기</h2></div>
+      <div class="controls">
+        <input id="q" type="search" placeholder="코드나 이름 검색 (예: XF-62, olive)" aria-label="타미야 색 검색">
+        <div class="chips" role="group" aria-label="시리즈">
+          <button class="chip" data-s="all" aria-pressed="true">전체</button>
+          <button class="chip" data-s="X" aria-pressed="false">X 유광</button>
+          <button class="chip" data-s="XF" aria-pressed="false">XF 무광</button>
+          <button class="chip" data-s="MY" aria-pressed="false">내 색 <span id="myCount" class="mono"></span></button>
+        </div>
+      </div>
+      <div id="rack" class="rack"></div>
+      <div class="custom">
+        <div class="custom-head"><strong>RGB로 색 추가</strong><span class="label">목록에 없는 색 · 다른 회사 도료</span></div>
+        <div class="rgb-row">
+          <input id="customColor" type="color" value="#6b6b3e" aria-label="색 선택기">
+          <label class="rgb-f"><span>R</span><input id="rgbR" type="number" min="0" max="255" value="107" inputmode="numeric"></label>
+          <label class="rgb-f"><span>G</span><input id="rgbG" type="number" min="0" max="255" value="107" inputmode="numeric"></label>
+          <label class="rgb-f"><span>B</span><input id="rgbB" type="number" min="0" max="255" value="62" inputmode="numeric"></label>
+          <label class="rgb-f hex"><span>HEX</span><input id="hexIn" type="text" value="#6B6B3E" maxlength="7" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div class="rgb-row">
+          <input id="myName" type="text" maxlength="40" placeholder="이름 (예: 군제 C12 올리브드랩)" aria-label="색 이름">
+          <button id="useCustom" class="btn">이 색으로 계산</button>
+          <button id="addMyColor" class="btn primary">목록에 추가</button>
+          <button id="delMyColor" class="btn danger" hidden>이 색 삭제</button>
+        </div>
+        <p id="rgbMsg" class="io-msg" role="status"></p>
+      </div>
+    </section>
+
+    <!-- result tray -->
+    <section class="panel tray" aria-labelledby="h-result">
+      <div class="panel-head"><h2 id="h-result"><span class="step">2</span>조색 배합</h2></div>
+      <div class="target-info"><span id="tCode" class="code"></span><span id="tName" class="nm"></span><span id="tFinish" class="finish"></span></div>
+      <div class="compare">
+        <div class="cmp-col">
+          <div class="cmp-cap"><b>목표색</b><span id="hexTarget" class="mono"></span></div>
+          <div id="bigTarget" class="big"></div>
+        </div>
+        <div class="cmp-col">
+          <div class="cmp-cap"><b id="mixCap">추천 1번 혼합</b><span id="hexMix" class="mono"></span></div>
+          <div id="bigMix" class="big"></div>
+        </div>
+      </div>
+      <div class="opts">
+        <label for="maxN" class="label">최대 섞을 물감 수</label>
+        <select id="maxN"><option value="2">2가지</option><option value="3" selected>3가지</option><option value="4">4가지</option><option value="5">5가지</option></select>
+        <span class="opts-sep" aria-hidden="true"></span>
+        <label for="measureMode" class="label">계량</label>
+        <select id="measureMode"><option value="parts">방울 · 파트</option><option value="grams">저울 (g)</option></select>
+        <span id="gramOpts" class="gram-opts" hidden>
+          <label class="rgb-f g-f"><span>총량</span><input id="gTotal" type="number" min="0.5" max="1000" step="0.5" value="10" inputmode="decimal"><span>g</span></label>
+          <select id="gRes" aria-label="저울 최소 단위"><option value="0.01">0.01 g 저울</option><option value="0.1" selected>0.1 g 저울</option><option value="1">1 g 저울</option></select>
+        </span>
+      </div>
+      <div class="scroll-area">
+        <div id="finishNote"></div>
+        <div id="recipes" class="recipes"></div>
+        <div id="buyTips" class="buytips"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel kit" aria-labelledby="h-kit">
+    <div class="panel-head">
+      <h2 id="h-kit"><span class="step">3</span>프라모델 조색 노트</h2>
+      <span class="label">추천 카드의 '노트에 저장'으로 모아 두세요</span>
+    </div>
+    <div class="kit-bar">
+      <select id="kitSel" aria-label="프라모델 선택"></select>
+      <input id="kitNew" type="text" maxlength="60" placeholder="새 프라모델 이름 (예: 1/35 M4 셔먼)" aria-label="새 프라모델 이름">
+      <button id="kitAdd" class="btn primary">새 프라모델</button>
+      <span class="kit-tools">
+        <button id="kitCopy" class="btn">텍스트로 복사</button>
+        <button id="kitRename" class="btn">이름 바꾸기</button>
+        <button id="kitDel" class="btn danger">삭제</button>
+      </span>
+    </div>
+    <p id="kitMsg" class="io-msg" role="status"></p>
+    <div id="kitItems" class="kit-items"></div>
+  </section>
+
+
+  <details class="help">
+    <summary>계산 방식과 한계</summary>
+    <ul>
+      <li>각 물감 색을 빛의 선형값으로 바꾼 뒤, 물감 혼합에 가까운 감산 혼합(가중 기하평균)과 일반 평균을 섞은 모델로 결과색을 예측합니다. 노랑과 파랑을 섞으면 초록이 나오는 것처럼 실제 물감과 비슷한 경향을 보입니다.</li>
+      <li>비율은 부피 기준 '파트'입니다. 스포이드 방울 수나 같은 크기 스푼으로 계량하세요. 예를 들어 6 : 3 : 1이면 6방울, 3방울, 1방울입니다.</li>
+      <li>ΔE는 목표색과의 차이(CIEDE2000)입니다. 2 이하는 거의 구별이 안 되고, 5 이하는 나란히 놓아야 차이가 보이는 수준입니다.</li>
+      <li>일치도(%)는 ΔE를 알아보기 쉽게 바꾼 값으로, 100 − 2.5 × ΔE 입니다. 95% 이상(ΔE 2 이하)이면 거의 동일, 87.5% 이상(ΔE 5 이하)이면 근접한 색입니다.</li>
+      <li>타미야와 아크릴 물감 색값은 화면용 근사치입니다. 로트, 모니터, 조명에 따라 다르니 소량으로 먼저 섞어 보고 마른 뒤 비교하세요. 아크릴은 마르면 조금 어두워집니다.</li>
+      <li>추천 1·2는 가장 잘 맞는 배합이고, 추천 3~5는 추천 1보다 물감 가짓수를 하나씩 줄였을 때 가장 잘 맞는 배합('간단 배합')입니다. 더 줄일 수 없으면 그다음으로 잘 맞는 배합을 보여 줍니다.</li>
+      <li>4~5가지를 고르면 가장 잘 맞는 3가지 배합에 물감을 하나씩 더해 보며 찾습니다. 섞는 수가 늘면 ΔE는 조금 줄지만 계량이 번거로워지고 색이 탁해지기 쉬우니, 차이가 작으면 적은 가짓수 배합을 고르세요.</li>
+      <li>조소냐와 일반 아크릴 물감은 대부분 무광~반광입니다. X 시리즈(유광) 느낌을 내려면 바니시(유광/반광)를 덧칠하세요.</li>
+      <li>메탈릭과 클리어 색은 혼합으로 재현하기 어렵습니다. 메탈릭 목표색은 메탈릭 물감(조소냐 Silver, 종이나라 리치골드·실버펄 등)을 가지고 있을 때만 함께 계산합니다.</li>
+    </ul>
+  </details>
+  <footer class="foot">
+    타미야(TAMIYA), 조소냐(Jo Sonja's), 종이나라와 관계없는 비공식 취미용 도구입니다. 도료 코드와 이름은 색을 찾기 위한 참고용이며, 색값은 화면용 근사치입니다.
+    물감 설정과 조색 노트는 이 브라우저에만 저장됩니다.
+  </footer>
+</div>
+
+<script>
+// ---------- Data (approximate screen colors) ----------
+// finish: g=gloss, f=flat, s=semi-gloss, m=metallic
+const TAMIYA = [
+ ["X-1","Black","#1c1c1c","g"],["X-2","White","#f4f4f1","g"],["X-3","Royal Blue","#1d3d8c","g"],["X-4","Blue","#1f50a2","g"],
+ ["X-5","Green","#1e7a3c","g"],["X-6","Orange","#ef7a1c","g"],["X-7","Red","#c81428","g"],["X-8","Lemon Yellow","#f4d812","g"],
+ ["X-9","Brown","#5b3b24","g"],["X-10","Gun Metal","#4b4e52","m"],["X-11","Chrome Silver","#c2c4c6","m"],["X-12","Gold Leaf","#c8a43e","m"],
+ ["X-13","Metallic Blue","#2b4b8a","m"],["X-14","Sky Blue","#4aa2da","g"],["X-15","Light Green","#8cc43e","g"],["X-16","Purple","#5a2a86","g"],
+ ["X-17","Pink","#f2a0ba","g"],["X-18","Semi Gloss Black","#222222","s"],["X-19","Smoke","#3b2b22","g"],["X-31","Titanium Gold","#b9963a","m"],
+ ["X-32","Titanium Silver","#a9a9a9","m"],["X-33","Bronze","#8a6a3a","m"],["X-34","Metallic Brown","#5c3c2c","m"],
+ ["XF-1","Flat Black","#1d1d1d","f"],["XF-2","Flat White","#efefea","f"],["XF-3","Flat Yellow","#f0c620","f"],["XF-4","Yellow Green","#a6a63a","f"],
+ ["XF-5","Flat Green","#2f6b3b","f"],["XF-6","Copper","#8a5232","m"],["XF-7","Flat Red","#b6222b","f"],["XF-8","Flat Blue","#1b3b7a","f"],
+ ["XF-9","Hull Red","#5b2b25","f"],["XF-10","Flat Brown","#5e3f2b","f"],["XF-11","J.N. Green","#3b4a35","f"],["XF-12","J.N. Grey","#9a9a88","f"],
+ ["XF-13","J.A. Green","#4b5a3b","f"],["XF-14","J.A. Grey","#8a8f7e","f"],["XF-15","Flat Flesh","#e8b890","f"],["XF-16","Flat Aluminum","#a9adb1","m"],
+ ["XF-17","Sea Blue","#1f2b3f","f"],["XF-18","Medium Blue","#3a6aa8","f"],["XF-19","Sky Grey","#a9b1ad","f"],["XF-20","Medium Grey","#8a8c8c","f"],
+ ["XF-21","Sky","#c6d6c4","f"],["XF-22","RLM Grey","#7b7d71","f"],["XF-23","Light Blue","#8ab0c8","f"],["XF-24","Dark Grey","#4b4f51","f"],
+ ["XF-25","Light Sea Grey","#8a96a0","f"],["XF-26","Deep Green","#2b4b33","f"],["XF-27","Black Green","#2b3329","f"],["XF-28","Dark Copper","#6a4131","m"],
+ ["XF-49","Khaki","#b8a070","f"],["XF-50","Field Blue","#6a7a8a","f"],["XF-51","Khaki Drab","#6b5b3b","f"],["XF-52","Flat Earth","#8a6a48","f"],
+ ["XF-53","Neutral Grey","#5b5d5b","f"],["XF-54","Dark Sea Grey","#6a7070","f"],["XF-55","Deck Tan","#b8a888","f"],["XF-56","Metallic Grey","#5b5d61","m"],
+ ["XF-57","Buff","#c8a87a","f"],["XF-58","Olive Green","#4b5b2b","f"],["XF-59","Desert Yellow","#c8a060","f"],["XF-60","Dark Yellow","#b8984b","f"],
+ ["XF-61","Dark Green","#3b4b2f","f"],["XF-62","Olive Drab","#4b4b2f","f"],["XF-63","German Grey","#3b3f41","f"],["XF-64","Red Brown","#6a2f23","f"],
+ ["XF-65","Field Grey","#4f5545","f"],["XF-66","Light Grey","#a9aba9","f"],["XF-67","NATO Green","#3b4731","f"],["XF-68","NATO Brown","#4b3b2f","f"],
+ ["XF-69","NATO Black","#2b2b29","f"],["XF-70","Dark Green 2 (IJN)","#2f3f31","f"],["XF-71","Cockpit Green (IJN)","#6a7a4b","f"],["XF-72","Brown (JGSDF)","#5b4b37","f"],
+ ["XF-73","Dark Green (JGSDF)","#3b4333","f"],["XF-74","Olive Drab (JGSDF)","#5b5b3b","f"],["XF-75","IJN Grey (Kure)","#7b7f79","f"],["XF-76","Grey Green (IJN)","#8a8e78","f"],
+ ["XF-77","IJN Grey (Sasebo)","#6f756f","f"],["XF-78","Wooden Deck Tan","#c8a878","f"],["XF-79","Linoleum Deck Brown","#6a4b37","f"],["XF-80","Royal Light Grey","#8a9090","f"],
+ ["XF-81","Dark Green 2 (RAF)","#4b5139","f"],["XF-82","Ocean Grey 2 (RAF)","#6f7579","f"],["XF-83","Medium Sea Grey 2 (RAF)","#9aa0a2","f"],["XF-84","Dark Iron","#4b4541","m"],
+ ["XF-85","Rubber Black","#313131","f"],["XF-88","Dark Yellow 2","#a88a4b","f"],["XF-89","Dark Green 2","#4b5533","f"],["XF-90","Red Brown 2","#5b3527","f"],
+ ["XF-91","IJN Grey (Yokosuka)","#7b817f","f"],["XF-92","Yellow-Brown (DAK 1941)","#a8814b","f"]
+];
+const FINISH = {g:"유광",f:"무광",s:"반광",m:"메탈릭"};
+
+// Jo Sonja Artists' Colours: [name, korean hint, hex, metallic?, owned by default?]
+// owned=1 → seen in the user's paint photos (2026-11-30)
+const JOSONJA = [
+ // --- 보유 (사진 확인) ---
+ ["Carbon Black","카본 블랙","#1b1b1b",0,1],["Unbleached Titanium","언블리치드 티타늄","#e8dfcb",0,1],
+ ["Opal","오팔","#ddd2ce",0,1],["Provincial Beige","프로방셜 베이지","#c9a37c",0,1],
+ ["Naples Yellow Hue","나폴리 옐로","#f1e0a6",0,1],["Turners Yellow","터너스 옐로","#f2b31e",0,1],
+ ["Yellow Deep","옐로 딥","#f2a512",0,1],["Orange","오렌지","#ef5320",0,1],
+ ["Napthol Red Light","나프톨 레드 라이트","#e4202a",0,1],["Napthol Crimson","나프톨 크림슨","#b5182d",0,1],
+ ["Permanent Alizarine","퍼머넌트 알리자린","#7e1f30",0,1],["Red Earth","레드 어스","#a6432c",0,1],
+ ["Burnt Sienna","번트 시에나","#6f3b27",0,1],["Teal Green","틸 그린","#285a47",0,1],
+ ["Jade","제이드","#5aae86",0,1],["Phthalo Blue","프탈로 블루","#13307a",0,1],
+ ["Sapphire","사파이어","#4a8fcc",0,1],["Pacific Blue","퍼시픽 블루","#2f79bf",0,1],
+ ["Silver","실버 (메탈릭)","#b9b9b9",1,1],
+ // --- 미보유 (필요하면 체크) ---
+ ["Titanium White","티타늄 화이트","#f6f5f0"],["Warm White","웜 화이트","#f2ebde"],
+ ["Paynes Grey","페인즈 그레이","#2f3641"],["Smoked Pearl","스모크드 펄","#c9c1b1"],["Nimbus Grey","님버스 그레이","#8b8c89"],
+ ["Storm Blue","스톰 블루","#4b5b6b"],["Ultramarine Blue","울트라마린 블루","#20298a"],["Prussian Blue Hue","프러시안 블루","#1b2b45"],
+ ["French Blue","프렌치 블루","#4b6b9b"],["Sky Blue","스카이 블루","#8ab8d8"],["Aqua","아쿠아","#2b9b9b"],
+ ["Phthalo Green","프탈로 그린","#104b3b"],["Pine Green","파인 그린","#203f2b"],["Green Oxide","그린 옥사이드","#4b6b3b"],
+ ["Brilliant Green","브릴리언트 그린","#2b8b3b"],["Moss Green","모스 그린","#7b8b3b"],["Olive Green","올리브 그린","#5b5b2b"],
+ ["Cadmium Yellow Light","카드뮴 옐로 라이트","#f5dc22"],["Cadmium Yellow Mid","카드뮴 옐로 미드","#f5c402"],
+ ["Yellow Oxide","옐로 옥사이드","#c89032"],["Fawn","폰","#c8a888"],["Raw Sienna","로 시에나","#a86b2b"],
+ ["Raw Umber","로 엄버","#4b3b2b"],["Burnt Umber","번트 엄버","#3f2b1f"],["Brown Earth","브라운 어스","#4b2b1f"],
+ ["Indian Red Oxide","인디안 레드 옥사이드","#6b2b25"],["Cadmium Orange","카드뮴 오렌지","#f07022"],
+ ["Cadmium Scarlet","카드뮴 스칼렛","#e03120"],["Plum Pink","플럼 핑크","#b03b6b"],["Brilliant Magenta","브릴리언트 마젠타","#b01b6b"],
+ ["Purple Madder","퍼플 매더","#5b1b3b"],["Dioxazine Purple","디옥사진 퍼플","#3b1b5b"],
+ ["Rich Gold","리치 골드 (메탈릭)","#c8a052",1],["Pale Gold","페일 골드 (메탈릭)","#d8c082",1],
+ ["Copper","카퍼 (메탈릭)","#b06b42",1]
+];
+
+// ---------- Color math ----------
+const hex2rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const toLin = c => c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055,2.4);
+const toSrgb = c => c<=0.0031308 ? 12.92*c : 1.055*Math.pow(c,1/2.4)-0.055;
+function lin2hex(l){return "#"+l.map(v=>Math.round(Math.min(1,Math.max(0,toSrgb(v)))*255).toString(16).padStart(2,"0")).join("")}
+function lin2lab([r,g,b]){
+  let x=(0.4124*r+0.3576*g+0.1805*b)/0.95047, y=0.2126*r+0.7152*g+0.0722*b, z=(0.0193*r+0.1192*g+0.9505*b)/1.08883;
+  const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+  x=f(x);y=f(y);z=f(z);
+  return [116*y-16,500*(x-y),200*(y-z)];
+}
+function de76(a,b){const d0=a[0]-b[0],d1=a[1]-b[1],d2=a[2]-b[2];return d0*d0+d1*d1+d2*d2}
+function de2000(l1,l2){
+  const [L1,a1,b1]=l1,[L2,a2,b2]=l2,rad=Math.PI/180;
+  const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cb=(C1+C2)/2;
+  const G=0.5*(1-Math.sqrt(Math.pow(Cb,7)/(Math.pow(Cb,7)+Math.pow(25,7))));
+  const a1p=(1+G)*a1,a2p=(1+G)*a2,C1p=Math.hypot(a1p,b1),C2p=Math.hypot(a2p,b2);
+  const h=(b,a)=>{if(b===0&&a===0)return 0;let v=Math.atan2(b,a)/rad;return v<0?v+360:v};
+  const h1p=h(b1,a1p),h2p=h(b2,a2p),dL=L2-L1,dC=C2p-C1p;
+  let dh=0;if(C1p*C2p!==0){dh=h2p-h1p;if(dh>180)dh-=360;else if(dh<-180)dh+=360}
+  const dH=2*Math.sqrt(C1p*C2p)*Math.sin(dh*rad/2);
+  const Lb=(L1+L2)/2,Cbp=(C1p+C2p)/2;
+  let hb=h1p+h2p;if(C1p*C2p!==0){if(Math.abs(h1p-h2p)>180)hb=(h1p+h2p+(h1p+h2p<360?360:-360))/2;else hb=(h1p+h2p)/2}
+  const T=1-0.17*Math.cos((hb-30)*rad)+0.24*Math.cos(2*hb*rad)+0.32*Math.cos((3*hb+6)*rad)-0.20*Math.cos((4*hb-63)*rad);
+  const dTh=30*Math.exp(-Math.pow((hb-275)/25,2)),Rc=2*Math.sqrt(Math.pow(Cbp,7)/(Math.pow(Cbp,7)+Math.pow(25,7)));
+  const Sl=1+0.015*Math.pow(Lb-50,2)/Math.sqrt(20+Math.pow(Lb-50,2)),Sc=1+0.045*Cbp,Sh=1+0.015*Cbp*T,Rt=-Math.sin(2*dTh*rad)*Rc;
+  return Math.sqrt(Math.pow(dL/Sl,2)+Math.pow(dC/Sc,2)+Math.pow(dH/Sh,2)+Rt*(dC/Sc)*(dH/Sh));
+}
+// paint-like mix: blend of weighted geometric mean (subtractive) and arithmetic mean, in linear RGB
+const GEO=0.72;
+function mixLin(ps,ws){
+  const out=[0,0,0];
+  for(let c=0;c<3;c++){let lg=0,ar=0;for(let i=0;i<ps.length;i++){lg+=ws[i]*ps[i].log[c];ar+=ws[i]*ps[i].lin[c]}
+    out[c]=GEO*Math.exp(lg)+(1-GEO)*ar}
+  return out;
+}
+
+// 종이나라 아크릴 12색 (12mL 튜브) — names/labels from the user's set photo (2026-11-30)
+// [korean name, english label, hex, metallic?, owned by default?]
+const JONGIENARA = [
+ ["하양","White","#f6f6f3",0,1],["검정","Black","#1b1b1b",0,1],
+ ["노랑","Yellow","#f4cf0a",0,1],["황토","Yellow Ochre","#cf9a26",0,1],
+ ["다홍","Vermilion","#ec4a1c",0,1],["빨강","Crimson Red","#c41230",0,1],
+ ["갈색","Burnt Sienna","#a8471f",0,1],["고동","Burnt Umber","#5b3a22",0,1],
+ ["풀색","Grass Green","#3b8f2a",0,1],["초록","Green","#1f7a45",0,1],
+ ["파랑","Blue","#1d47a8",0,1],["군청","Ultramarine Blue","#1d2a8c",0,1]
+];
+// 종이나라 비비드 아크릴 220ml 36색 (낱색 판매 목록 기준 이름, 색값은 안료 이름과 제품 사진으로 추정) [name, hex, metallic?]
+const JONGIENARA_VIVID = [
+ ["퍼머넌트화이트","#f7f7f4"],["화이트","#f3f3ef"],["프렌치그레이","#a9a9a6"],["블랙","#1a1a1a"],
+ ["네이플스옐로우","#f2db8e"],["쟌브릴리언트","#f3d4a2"],["레몬옐로우","#f4e83a"],["옐로우라이트","#f6dc2a"],
+ ["퍼머넌트옐로우딥","#f4b012"],["옐로우오커","#c99a3a"],["퍼머넌트오렌지","#f27a1a"],["버밀리언","#e8441e"],
+ ["코랄레드","#e8545a"],["차이니즈레드","#c8242a"],["퍼머넌트레드","#d01e2a"],["핑크","#f2a2bc"],
+ ["미디움마젠타","#c8307a"],["퍼머넌트마젠타","#b01e5a"],["브릴리언트퍼플","#8a4ab0"],["바이올렛","#5a2f8a"],
+ ["울트라마린","#22308f"],["코발트블루","#2a4fb0"],["프러시안블루","#1f3550"],["스카이블루","#4fa8de"],
+ ["터키쉬블루","#1aa0b8"],["에메랄드그린","#2aa878"],["라이트비리디언","#3fae8a"],["퍼머넌트그린","#1f8a4a"],
+ ["샙그린","#4a7a2a"],["올리브그린","#5a6a2a"],["번트시에나","#9a4a26"],["로우엄버","#5a4632"],
+ ["번트엄버","#4e3122"],["반다이크브라운","#4a3326"],["리치골드","#c8a050",1],["실버펄","#c0c0c4",1]
+];
+const BRANDS={js:"조소냐",jn:"종이나라",my:"기타"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bTag=p=>p.brand==="js"?"":`<span class="brand b-${p.brand}">${BRANDS[p.brand]}</span>`;
+
+// ---------- State ----------
+const LS="tamiya-josonja-v2";
+let saved={};try{saved=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){saved={}}
+// v1 → v2: keep only colour calibrations; ownership resets to the new defaults
+if(!saved.on){try{const old=JSON.parse(localStorage.getItem("tamiya-josonja-v1")||"{}");if(old&&old.hex)saved.hex=old.hex}catch(e){}}
+// keys are "brand|name"; older saves used the bare Jo Sonja name
+const pick=(obj,id,name)=>obj?(id in obj?obj[id]:(name in obj?obj[name]:undefined)):undefined;
+function makePaint(brand,name,ko,hex,metal,own,custom){
+  const id=brand+"|"+name,sh=pick(saved.hex,id,brand==="js"?name:null),so=pick(saved.on,id,brand==="js"?name:null);
+  const p={id,brand,name,ko,base:hex,hex:sh||hex,metal:!!metal,on:so===undefined?!!own:so,def:!!own,custom:!!custom};
+  prep(p);return p;
+}
+function prep(p){const lin=hex2rgb(p.hex).map(toLin);p.lin=lin;p.log=lin.map(v=>Math.log(Math.max(v,0.003)))}
+const paints=[
+  ...JOSONJA.map(([name,ko,hex,metal,own])=>makePaint("js",name,ko,hex,metal,own)),
+  ...JONGIENARA.map(([name,en,hex,metal,own])=>makePaint("jn",name,"12색 튜브 · "+en,hex,metal,own)),
+  ...JONGIENARA_VIVID.map(([name,hex,metal])=>makePaint("jn",name,"비비드 220ml"+(metal?" · 메탈릭":""),hex,metal,0)),
+  ...(Array.isArray(saved.custom)?saved.custom:[]).filter(c=>c&&typeof c.name==="string"&&/^#[0-9a-f]{6}$/i.test(c.hex)&&BRANDS[c.brand])
+     .map(c=>makePaint(c.brand,c.name.slice(0,40),"직접 추가",c.hex.toLowerCase(),c.metal,1,true))
+];
+function persist(){try{localStorage.setItem(LS,JSON.stringify({on:Object.fromEntries(paints.map(p=>[p.id,p.on])),
+  hex:Object.fromEntries(paints.filter(p=>p.hex!==p.base).map(p=>[p.id,p.hex])),
+  custom:paints.filter(p=>p.custom).map(p=>({brand:p.brand,name:p.name,hex:p.base,metal:p.metal})),maxN:$("maxN").value,
+  projects,activeKit,myColors,measure:typeof measure!=="undefined"?{...measure}:saved.measure}))}catch(e){}}
+// ---------- Kit notebook data ----------
+const HEX=/^#[0-9a-f]{6}$/i,uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function cleanProjects(arr){
+  if(!Array.isArray(arr))return[];
+  return arr.filter(k=>k&&typeof k.name==="string").slice(0,200).map(k=>({
+    id:typeof k.id==="string"?k.id.slice(0,40):uid(),name:k.name.slice(0,60),created:k.created||new Date().toISOString(),
+    items:(Array.isArray(k.items)?k.items:[]).filter(it=>it&&HEX.test(it.thex)&&HEX.test(it.mixHex)&&Array.isArray(it.parts)).slice(0,500).map(it=>({
+      id:typeof it.id==="string"?it.id.slice(0,40):uid(),code:String(it.code||"").slice(0,30),tname:String(it.tname||"").slice(0,60),
+      thex:it.thex,mixHex:it.mixHex,d:Number(it.d)||0,memo:String(it.memo||"").slice(0,120),savedAt:it.savedAt||"",
+      parts:it.parts.filter(p=>p&&typeof p.name==="string"&&HEX.test(p.hex)).slice(0,6).map(p=>({brand:BRANDS[p.brand]?p.brand:"my",name:p.name.slice(0,40),hex:p.hex,n:Math.max(1,Math.round(Number(p.n)||1))}))
+    }))
+  }));
+}
+let projects=cleanProjects(saved.projects),activeKit=typeof saved.activeKit==="string"?saved.activeKit:"";
+
+const $=id=>document.getElementById(id);
+let series="all",target={code:"XF-62",name:"Olive Drab",hex:"#4b4b2f",fin:"f"};
+if(saved.maxN)$("maxN").value=saved.maxN;
+
+// ---------- Rack ----------
+// user-added target colours ("내 색"), saved with the rest of the settings: {code:"MY-n", name, hex}
+let myColors=(Array.isArray(saved.myColors)?saved.myColors:[]).filter(c=>c&&typeof c.code==="string"&&HEX.test(c.hex))
+  .map(c=>({code:c.code.slice(0,12),name:String(c.name||"").slice(0,40),hex:c.hex.toLowerCase()}));
+const allTargets=()=>[...TAMIYA,...myColors.map(c=>[c.code,c.name,c.hex,"f",1])];
+function renderRack(){
+  const q=$("q").value.trim().toLowerCase();
+  const items=allTargets().filter(t=>(series==="all"||(series==="MY"?t[4]:t[0].split("-")[0]===series))&&(!q||t[0].toLowerCase().includes(q)||t[1].toLowerCase().includes(q)));
+  $("rack").innerHTML=items.length?items.map(([c,n,h,f,my])=>`<button class="sw${my?" mine":""}" data-c="${esc(c)}" aria-pressed="${target.code===c}" title="${esc(c+" "+n)}">
+    <div class="cap${f==="m"?" metal":""}" style="background:${h}"></div><div class="meta"><span class="code">${esc(c)}</span><span class="nm">${esc(n||h.toUpperCase())}</span></div></button>`).join("")
+    :series==="MY"&&!q?`<p class="busy">아직 추가한 색이 없어요. 아래에 RGB 값을 넣고 '목록에 추가'를 누르세요.</p>`
+    :`<p class="busy">검색 결과가 없어요. 코드(예: XF-2)나 영문 이름으로 찾아보세요.</p>`;
+  $("myCount").textContent=myColors.length||"";
+  $("delMyColor").hidden=!myColors.some(c=>c.code===target.code);
+}
+function setTargetByCode(code){const t=allTargets().find(x=>x[0]===code);if(!t)return false;target={code:t[0],name:t[1]||t[2].toUpperCase(),hex:t[2],fin:t[3]};return true}
+$("rack").addEventListener("click",e=>{const b=e.target.closest(".sw");if(!b)return;
+  if(setTargetByCode(b.dataset.c)){if(myColors.some(c=>c.code===target.code))setRGB(target.hex);renderRack();solve()}});
+$("q").addEventListener("input",renderRack);
+document.querySelectorAll(".chip[data-s]").forEach(ch=>ch.addEventListener("click",()=>{series=ch.dataset.s;
+  document.querySelectorAll(".chip[data-s]").forEach(x=>x.setAttribute("aria-pressed",x===ch));renderRack()}));
+
+// RGB / HEX / picker stay in sync
+const clamp255=v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)));
+const rgb2hex=(r,g,b)=>"#"+[r,g,b].map(v=>clamp255(v).toString(16).padStart(2,"0")).join("");
+function rgbMsg(t,k){const m=$("rgbMsg");m.textContent=t;m.className="io-msg"+(k?" "+k:"")}
+function setRGB(hex,except){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  if(except!=="picker")$("customColor").value=hex;
+  if(except!=="rgb"){$("rgbR").value=r;$("rgbG").value=g;$("rgbB").value=b}
+  if(except!=="hex")$("hexIn").value=hex.toUpperCase();
+}
+const curHex=()=>$("customColor").value.toLowerCase();
+$("customColor").addEventListener("input",()=>setRGB(curHex(),"picker"));
+["rgbR","rgbG","rgbB"].forEach(id=>$(id).addEventListener("input",()=>setRGB(rgb2hex($("rgbR").value,$("rgbG").value,$("rgbB").value),"rgb")));
+["rgbR","rgbG","rgbB"].forEach(id=>$(id).addEventListener("change",()=>{$(id).value=clamp255($(id).value)}));
+$("hexIn").addEventListener("input",()=>{let v=$("hexIn").value.trim();if(!v.startsWith("#"))v="#"+v;
+  if(/^#[0-9a-f]{3}$/i.test(v))v="#"+v.slice(1).split("").map(c=>c+c).join("");
+  if(HEX.test(v)){setRGB(v.toLowerCase(),"hex");rgbMsg("")}else rgbMsg("HEX는 #4B4B2F처럼 6자리로 입력하세요.","err")});
+$("hexIn").addEventListener("blur",()=>{$("hexIn").value=curHex().toUpperCase();rgbMsg("")});
+// paste "75, 75, 47" or "rgb(75 75 47)" into any RGB box
+["rgbR","rgbG","rgbB","hexIn"].forEach(id=>$(id).addEventListener("paste",e=>{
+  const t=(e.clipboardData||window.clipboardData).getData("text");const m=t.match(/(\d{1,3})\D+(\d{1,3})\D+(\d{1,3})/);
+  if(m&&!/^#?[0-9a-f]{6}$/i.test(t.trim())){e.preventDefault();setRGB(rgb2hex(m[1],m[2],m[3]));rgbMsg(`RGB ${clamp255(m[1])}, ${clamp255(m[2])}, ${clamp255(m[3])}을(를) 넣었어요.`,"ok")}}));
+const rgbText=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(", ");
+$("useCustom").addEventListener("click",()=>{const h=curHex(),n=$("myName").value.trim();
+  target={code:"직접 지정",name:n||`RGB ${rgbText(h)}`,hex:h,fin:"f"};renderRack();solve()});
+$("addMyColor").addEventListener("click",()=>{
+  const h=curHex(),n=$("myName").value.trim().slice(0,40)||`RGB ${rgbText(h)}`;
+  let i=1;while(myColors.some(c=>c.code==="MY-"+i))i++;
+  const c={code:"MY-"+i,name:n,hex:h};myColors.push(c);$("myName").value="";
+  target={code:c.code,name:c.name,hex:c.hex,fin:"f"};persist();renderRack();solve();
+  rgbMsg(`'${n}'을(를) ${c.code}로 목록에 추가했어요. '내 색' 탭에서 다시 찾을 수 있어요.`,"ok")});
+$("myName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("addMyColor").click()}});
+let myDelArm=0;
+$("delMyColor").addEventListener("click",()=>{const c=myColors.find(x=>x.code===target.code);if(!c)return;
+  if(Date.now()-myDelArm>4000){myDelArm=Date.now();$("delMyColor").textContent="한 번 더 누르면 삭제";
+    setTimeout(()=>{if(Date.now()-myDelArm>=4000)$("delMyColor").textContent="이 색 삭제"},4100);return}
+  myDelArm=0;$("delMyColor").textContent="이 색 삭제";myColors=myColors.filter(x=>x!==c);
+  setTargetByCode("XF-62");persist();renderRack();solve();rgbMsg(`${c.code} '${c.name}'을(를) 목록에서 지웠어요.`,"ok")});
+
+// ---------- Owned paints ----------
+let brandView="all";
+const inView=p=>brandView==="all"||p.brand===brandView;
+function renderPaints(){
+  const vis=paints.map((p,i)=>[p,i]).filter(([p])=>inView(p));
+  $("paints").innerHTML=vis.length?vis.map(([p,i])=>`<div class="paint${p.on?"":" off"}">
+    <input type="checkbox" id="pc${i}" data-i="${i}" ${p.on?"checked":""} aria-label="${esc(BRANDS[p.brand]+" "+p.name)} 보유">
+    <input type="color" id="pk${i}" data-i="${i}" value="${p.hex}" aria-label="${esc(p.name)} 색 보정">
+    <label class="pn" for="pc${i}">${esc(p.name)} ${bTag(p)}<small>${esc(p.ko)}${p.hex!==p.base?' · <span class="mod">보정됨</span>':""}</small></label>
+    ${p.custom?`<button class="del" data-del="${i}" aria-label="${esc(p.name)} 삭제" title="삭제">✕</button>`:""}</div>`).join("")
+    :`<p class="busy">직접 추가한 물감이 없어요. 위에서 이름과 색을 넣고 '물감 추가'를 누르세요.</p>`;
+  const owned=paints.filter(p=>p.on);
+  $("ownedCount").textContent=owned.length;
+  const cnt=b=>owned.filter(p=>p.brand===b).length;
+  $("brandCounts").textContent=Object.keys(BRANDS).filter(b=>b!=="my"||cnt("my")).map(b=>`${BRANDS[b]} ${cnt(b)}`).join(" · ");
+  document.querySelectorAll("[data-bv]").forEach(t=>{const b=t.dataset.bv;t.setAttribute("aria-pressed",String(b===brandView));
+    const n=b==="all"?paints.length:paints.filter(p=>p.brand===b).length;t.querySelector("span").textContent=n});
+  $("shelfStrip").innerHTML=owned.map(p=>`<i style="background:${p.hex}" title="${esc(BRANDS[p.brand]+" "+p.name)}"></i>`).join("");
+}
+$("paints").addEventListener("change",e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const p=paints[i];
+  if(e.target.type==="checkbox")p.on=e.target.checked;else{p.hex=e.target.value;prep(p)}
+  persist();renderPaints();solve()});
+$("paints").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;
+  const p=paints[+b.dataset.del];if(!p||!p.custom)return;paints.splice(+b.dataset.del,1);persist();renderPaints();solve();msg(`'${p.name}'을(를) 목록에서 지웠어요.`,"ok")});
+document.querySelectorAll("[data-bv]").forEach(t=>t.addEventListener("click",()=>{brandView=t.dataset.bv;renderPaints()}));
+$("addPaint").addEventListener("click",()=>{
+  const name=$("newName").value.trim().slice(0,40),brand=$("newBrand").value,hex=$("newHex").value.toLowerCase();
+  if(!name){msg("추가할 물감 이름을 입력하세요.","err");$("newName").focus();return}
+  if(paints.some(p=>p.id===brand+"|"+name)){msg(`${BRANDS[brand]} '${name}'은(는) 이미 목록에 있어요.`,"err");return}
+  paints.push(makePaint(brand,name,"직접 추가",hex,$("newMetal").checked,1,true));
+  $("newName").value="";$("newMetal").checked=false;brandView=brand;persist();renderPaints();solve();
+  msg(`${BRANDS[brand]} '${name}'을(를) 추가하고 보유로 체크했어요.`,"ok");
+});
+$("newName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("addPaint").click()}});
+$("myDefault").onclick=()=>{paints.forEach(p=>{if(!p.custom)p.on=p.def});persist();renderPaints();solve();msg("사진에서 확인한 사진에서 확인한 조소냐 19종 + 종이나라 12색 + 직접 추가한 물감으로 되돌렸어요.","ok")};
+$("allOn").onclick=()=>{paints.filter(inView).forEach(p=>p.on=true);persist();renderPaints();solve()};
+$("allOff").onclick=()=>{paints.filter(inView).forEach(p=>p.on=false);persist();renderPaints();solve()};
+$("resetColors").onclick=()=>{paints.forEach(p=>{p.hex=p.base;prep(p)});persist();renderPaints();solve()};
+$("maxN").addEventListener("change",()=>{persist();solve()});
+
+// ---------- Solver ----------
+function compositions(n,k){ // positive integer k-tuples summing to n
+  const out=[];
+  if(k===1)return[[n]];
+  for(let a=1;a<n;a++)for(const rest of compositions(n-a,k-1))out.push([a,...rest]);
+  return out;
+}
+const COMP={2:compositions(20,2),3:compositions(10,3),4:compositions(12,4),5:compositions(12,5)};
+const COMP_T={2:20,3:10,4:12,5:12};
+const FINE={2:compositions(40,2),3:compositions(24,3),4:compositions(20,4),5:compositions(16,5)};
+const FINE_T={2:40,3:24,4:20,5:16};
+const BEAM=30;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+
+function search(tLab,pool,maxN){
+  const combos=[];
+  const evalSet=(set,comp,total,metric)=>{let best=null,bd=Infinity;
+    for(const parts of comp){const ws=parts.map(p=>p/total);const lab=lin2lab(mixLin(set,ws));const d=metric(lab,tLab);
+      if(d<bd){bd=d;best=parts}}return{set,parts:best,d:bd}};
+  for(let i=0;i<pool.length;i++){
+    combos.push({set:[pool[i]],parts:[1],d:de76(lin2lab(pool[i].lin),tLab)});
+    for(let j=i+1;j<pool.length;j++){
+      combos.push(evalSet([pool[i],pool[j]],COMP[2],20,de76));
+      if(maxN>=3)for(let k=j+1;k<pool.length;k++)combos.push(evalSet([pool[i],pool[j],pool[k]],COMP[3],10,de76));
+    }
+  }
+  // 4+ paints: grow the best (n-1)-paint recipes by one paint at a time (beam search)
+  if(maxN>=4){
+    let beam=combos.filter(c=>c.set.length===3).sort((a,b)=>a.d-b.d).slice(0,BEAM);
+    for(let s=4;s<=maxN;s++){
+      const seen=new Set(),next=[];
+      for(const c of beam)for(const p of pool){
+        if(c.set.includes(p))continue;
+        const set=[...c.set,p],key=set.map(x=>x.id).sort().join("|");
+        if(seen.has(key))continue;seen.add(key);
+        next.push(evalSet(set,COMP[s],COMP_T[s],de76));
+      }
+      next.sort((a,b)=>a.d-b.d);combos.push(...next.slice(0,BEAM*2));beam=next.slice(0,BEAM);
+      if(!beam.length)break;
+    }
+  }
+  combos.sort((a,b)=>a.d-b.d);
+  // refine the overall top 40 plus the top 3 of every paint count, so simpler recipes are always available
+  const keyOf=c=>c.set.map(x=>x.id).sort().join("|");
+  const cand=new Map();
+  for(const c of combos.slice(0,40))cand.set(keyOf(c),c);
+  for(let s=1;s<=maxN;s++)combos.filter(c=>c.set.length===s).slice(0,8).forEach(c=>cand.set(keyOf(c),c));
+  const top=[...cand.values()].map(c=>{
+    if(c.set.length===1){return{set:c.set,parts:[1],d:de2000(lin2lab(c.set[0].lin),tLab)}}
+    const n=c.set.length,r=evalSet(c.set,FINE[n],FINE_T[n],de2000);
+    const g=r.parts.reduce(gcd);return{set:r.set,parts:r.parts.map(p=>p/g),d:r.d};
+  });
+  top.sort((a,b)=>a.d-b.d||a.set.length-b.set.length);
+  return pickRecipes(top);
+}
+
+// 추천 1·2 = best overall; 추천 3~5 = best recipe with one, two, three fewer paints than 추천 1
+function pickRecipes(list){
+  const out=[],used=new Set(),key=r=>r.set.map(x=>x.id).sort().join("|");
+  const take=(r,simpler)=>{if(!r||used.has(key(r)))return false;used.add(key(r));out.push({...r,simpler});return true};
+  take(list[0],false);take(list.find(r=>!used.has(key(r))),false);
+  if(!out.length)return out;
+  // a single paint straight from the tube is only worth showing if it is at least 'similar' (ΔE ≤ 10)
+  for(let s=out[0].set.length-1;s>=1&&out.length<5;s--)take(list.find(r=>r.set.length===s&&!used.has(key(r))&&(s>1||r.d<=10)),true);
+  for(const r of list){if(out.length>=5)break;take(r,false)}
+  return out;
+}
+
+// match % : 100 at ΔE 0, 95 at ΔE 2 (barely visible), 87.5 at ΔE 5, 0 at ΔE 40
+function matchPct(d){return Math.max(0,100-2.5*d)}
+function fmtPct(d){const p=matchPct(d);return (p>=99.5&&p<100?p.toFixed(1):Math.round(p))+"%"}
+function grade(d){return d<=2?["g","거의 동일"]:d<=5?["o","근접"]:d<=10?["w","비슷한 계열"]:["w","차이 큼"]}
+
+let timer=null;
+function solve(){
+  const isMetal=target.fin==="m";
+  $("tCode").textContent=target.code;$("tName").textContent=target.name;
+  $("tFinish").textContent=target.fin?FINISH[target.fin]:"";
+  $("bigTarget").style.background=target.hex;$("hexTarget").textContent=target.hex.toUpperCase()+" · RGB "+rgbText(target.hex);$("bigTarget").className="big"+(isMetal?" metal":"");
+  const pool=paints.filter(p=>p.on&&(!p.metal||isMetal));
+  const hasMetal=pool.some(p=>p.metal);
+  let note="";
+  if(isMetal)note=`<div class="note warn">메탈릭 색입니다. ${hasMetal?"보유한 메탈릭 물감을 포함해 계산했어요. 금속 광택 정도는 화면으로 맞출 수 없으니 참고만 하세요.":"메탈릭 물감(Silver, 금색·은색 등)이 선택돼 있지 않아 색감만 맞춘 결과입니다. 광택은 재현되지 않아요."}</div>`;
+  else if(target.fin==="g"||target.fin==="s")note=`<div class="note">아크릴 물감은 무광에 가까워 ${FINISH[target.fin]} 느낌은 바니시로 마무리하세요.</div>`;
+  $("finishNote").innerHTML=note;
+  if(pool.length===0){$("recipes").innerHTML=`<p class="busy">선택된 물감이 없어요. 맨 위 '내 물감'을 열어 하나 이상 체크하세요.</p>`;$("bigMix").style.background="transparent";$("mixCap").textContent="추천 1번 혼합";$("hexMix").textContent="";buyToken++;$("buyTips").innerHTML="";return}
+  $("recipes").innerHTML=`<p class="busy">배합 계산 중…</p>`;
+  buyToken++;$("buyTips").innerHTML="";
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    const tLab=lin2lab(hex2rgb(target.hex).map(toLin));
+    const res=search(tLab,pool,+$("maxN").value);
+    lastRes=res;renderRecipes(0);
+    suggestBuys(tLab,pool,res.length?res[0].d:Infinity,Math.min(+$("maxN").value,3),isMetal);
+  },30);
+}
+
+// ---------- "이 물감이 있으면" : paints you don't own that would improve the match ----------
+function evalSetG(set,comp,total,metric,tLab){let best=null,bd=Infinity;
+  for(const parts of comp){const lab=lin2lab(mixLin(set,parts.map(p=>p/total)));const d=metric(lab,tLab);if(d<bd){bd=d;best=parts}}
+  return{set,parts:best,d:bd}}
+// best recipe that must contain `extra`, using up to maxN (≤3) paints total
+const COMP3_FAST=compositions(8,3);
+function bestWith(tLab,pool,extra,maxN,refineTop=4,fast=false){
+  const c=[{set:[extra],parts:[1],d:de76(lin2lab(extra.lin),tLab)}];
+  const pairs=[];
+  if(maxN>=2)for(const p of pool){const r=evalSetG([extra,p],COMP[2],20,de76,tLab);pairs.push(r);c.push(r)}
+  // fast mode (catalog scan): only try third paints among the 9 best pair partners
+  const partners=fast?pairs.slice().sort((a,b)=>a.d-b.d).slice(0,9).map(r=>r.set[1]):pool;
+  if(maxN>=3)for(let i=0;i<partners.length;i++)for(let j=i+1;j<partners.length;j++)
+    c.push(fast?evalSetG([extra,partners[i],partners[j]],COMP3_FAST,8,de76,tLab):evalSetG([extra,partners[i],partners[j]],COMP[3],10,de76,tLab));
+  c.sort((a,b)=>a.d-b.d);
+  const r=c.slice(0,refineTop).map(x=>{
+    if(x.set.length===1)return{set:x.set,parts:[1],d:de2000(lin2lab(extra.lin),tLab)};
+    const n=x.set.length,f=evalSetG(x.set,FINE[n],FINE_T[n],de2000,tLab),g=f.parts.reduce(gcd);
+    return{set:f.set,parts:f.parts.map(p=>p/g),d:f.d}});
+  r.sort((a,b)=>a.d-b.d||a.set.length-b.set.length);
+  return r[0];
+}
+function partsLine(set,parts){
+  return set.map((p,i)=>({p,n:parts[i]})).sort((a,b)=>b.n-a.n)
+    .map(o=>`<span class="pl"><i style="background:${o.p.hex}"></i>${esc(o.p.name)} ${bTag(o.p)}<b class="mono">${o.n}</b></span>`).join("");
+}
+let buyToken=0;
+function suggestBuys(tLab,pool,baseD,maxN,isMetal){
+  const box=$("buyTips"),token=++buyToken;
+  const cands=paints.filter(p=>!p.on&&(!p.metal||isMetal));
+  const head=`<div class="buy-head"><strong>이 물감이 있으면</strong><span class="label">미보유 물감 추가 시 · 최대 ${maxN}가지 배합</span></div>`;
+  if(!cands.length){box.innerHTML="";return}
+  if(matchPct(baseD)>=99){box.innerHTML=head+`<p class="buy-empty">지금 물감으로 이미 일치도 ${fmtPct(baseD)}예요. 더 살 필요가 없어요.</p>`;return}
+  box.innerHTML=head+`<p class="buy-empty">미보유 물감 ${cands.length}종을 하나씩 넣어 보는 중… <span id="buyProg" class="mono">0%</span></p>`;
+  const out=[];let i=0;
+  const step=()=>{
+    if(token!==buyToken)return;
+    const end=Math.min(i+4,cands.length);
+    for(;i<end;i++){const r=bestWith(tLab,pool,cands[i],maxN);if(r&&r.d<baseD-0.15)out.push({paint:cands[i],...r})}
+    const pr=document.getElementById("buyProg");if(pr)pr.textContent=Math.round(i/cands.length*100)+"%";
+    if(i<cands.length){setTimeout(step,0);return}
+    out.sort((a,b)=>a.d-b.d||a.set.length-b.set.length);
+    const top=out.slice(0,3);
+    if(!top.length){box.innerHTML=head+`<p class="buy-empty">물감 하나를 더 사도 지금보다 크게 나아지지 않아요.</p>`;return}
+    box.innerHTML=head+top.map(o=>{const [cls]=grade(o.d);const reach=matchPct(o.d)>=99;
+      return `<div class="buy">
+        <span class="buy-sw" style="background:${o.paint.hex}"></span>
+        <div class="buy-body">
+          <div class="buy-title"><b>${esc(o.paint.name)}</b> ${bTag(o.paint)}<span class="muted">${esc(o.paint.ko)}</span>${reach?'<span class="cnt simple">99% 달성</span>':""}</div>
+          <div class="buy-gain mono">일치도 ${fmtPct(baseD)} → <span class="match ${cls}">${fmtPct(o.d)}</span></div>
+          <div class="buy-parts">${partsLine(o.set,o.parts)}</div>
+        </div>
+        <button class="btn own-btn" data-own="${esc(o.paint.id)}">보유로 체크</button>
+      </div>`}).join("");
+  };
+  setTimeout(step,0);
+}
+$("buyTips").addEventListener("click",e=>{const b=e.target.closest("[data-own]");if(!b)return;
+  const p=paints.find(x=>x.id===b.dataset.own);if(!p)return;p.on=true;persist();renderPaints();solve()});
+
+// ---------- 구매 우선순위: which unowned paint helps the most Tamiya colours ----------
+// quick best ΔE2000 with owned paints only (≤3 paints, coarse grid, best 3 refined)
+function fastBase(tLab,pool){
+  const c=[];
+  for(let i=0;i<pool.length;i++){
+    c.push({set:[pool[i]],parts:[1],d:de76(lin2lab(pool[i].lin),tLab)});
+    for(let j=i+1;j<pool.length;j++){
+      c.push(evalSetG([pool[i],pool[j]],COMP[2],20,de76,tLab));
+      for(let k=j+1;k<pool.length;k++)c.push(evalSetG([pool[i],pool[j],pool[k]],COMP3_FAST,8,de76,tLab));
+    }
+  }
+  c.sort((a,b)=>a.d-b.d);
+  return Math.min(...c.slice(0,3).map(x=>x.set.length===1?de2000(lin2lab(x.set[0].lin),tLab):evalSetG(x.set,FINE[x.set.length],FINE_T[x.set.length],de2000,tLab).d));
+}
+let catToken=0;
+function runCatalog(){
+  const token=++catToken,box=$("catResult"),btn=$("runCatalog");
+  const pool=paints.filter(p=>p.on&&!p.metal),cands=paints.filter(p=>!p.on&&!p.metal);
+  if(!pool.length){box.innerHTML=`<p class="buy-empty">보유 물감을 하나 이상 체크하세요.</p>`;return}
+  if(!cands.length){box.innerHTML=`<p class="buy-empty">체크 해제된 물감이 없어 비교할 대상이 없어요.</p>`;return}
+  const targets=TAMIYA.filter(t=>t[3]!=="m");
+  const stat=new Map(cands.map(p=>[p.id,{paint:p,good:0,hit99:0,gain:0,ex:[]}]));
+  let baseGood=0,ti=0;btn.disabled=true;
+  const step=()=>{
+    if(token!==catToken)return;
+    const t=targets[ti],tLab=lin2lab(hex2rgb(t[2]).map(toLin));
+    const base=fastBase(tLab,pool),bp=matchPct(base);
+    if(bp>=95)baseGood++;
+    if(bp<99.5)for(const p of cands){
+      const r=bestWith(tLab,pool,p,3,1,true);if(!r||r.d>=base)continue;
+      const s=stat.get(p.id),np=matchPct(r.d);
+      s.gain+=np-bp;if(bp<95&&np>=95)s.good++;if(bp<99&&np>=99)s.hit99++;
+      if(np-bp>=1)s.ex.push({code:t[0],g:np-bp});
+    }
+    ti++;
+    box.innerHTML=`<p class="buy-empty">타미야 ${targets.length}색 분석 중… <span class="mono">${ti}/${targets.length}</span> (${t[0]})</p>`;
+    if(ti<targets.length){setTimeout(step,0);return}
+    btn.disabled=false;
+    const rows=[...stat.values()].sort((a,b)=>b.good-a.good||b.gain-a.gain).slice(0,8);
+    box.innerHTML=`<p class="buy-sum">지금 물감으로 일치도 95% 이상 낼 수 있는 타미야 색: <b class="mono">${baseGood}/${targets.length}</b>색 (메탈릭 제외, 최대 3가지 배합)</p>
+      <div class="cat-wrap"><table class="cat"><thead><tr><th>순위</th><th>물감</th><th>95%↑ 늘어나는 색</th><th>99% 달성</th><th>평균 향상</th><th>크게 좋아지는 색</th><th></th></tr></thead><tbody>`+
+      rows.map((s,i)=>`<tr><td class="mono">${i+1}</td>
+        <td><span class="pl"><i style="background:${s.paint.hex}"></i><b>${esc(s.paint.name)}</b></span> ${bTag(s.paint)}<div class="muted">${esc(s.paint.ko)}</div></td>
+        <td class="mono num">+${s.good}</td><td class="mono num">${s.hit99}</td><td class="mono num">+${(s.gain/targets.length).toFixed(1)}%p</td>
+        <td class="ex">${s.ex.sort((a,b)=>b.g-a.g).slice(0,6).map(e=>`<button class="code-link" data-code="${e.code}">${e.code}</button>`).join(" ")||"—"}</td>
+        <td><button class="btn own-btn" data-own="${esc(s.paint.id)}">보유로 체크</button></td></tr>`).join("")+
+      `</tbody></table></div><p class="buy-note">95%↑ 늘어나는 색 = 지금은 95% 미만이지만 이 물감을 더하면 95% 이상이 되는 타미야 색 수. 색 코드를 누르면 그 색으로 이동해요.</p>`;
+  };
+  box.innerHTML=`<p class="buy-empty">분석 준비 중…</p>`;
+  setTimeout(step,0);
+}
+$("runCatalog").addEventListener("click",runCatalog);
+$("catResult").addEventListener("click",e=>{
+  const own=e.target.closest("[data-own]");
+  if(own){const p=paints.find(x=>x.id===own.dataset.own);if(p){p.on=true;persist();renderPaints();solve();own.textContent="체크됨";own.disabled=true}return}
+  const c=e.target.closest("[data-code]");if(!c)return;
+  const t=TAMIYA.find(x=>x[0]===c.dataset.code);if(!t)return;
+  target={code:t[0],name:t[1],hex:t[2],fin:t[3]};$("q").value="";renderRack();solve();
+  document.getElementById("h-result").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+
+// ---------- Recipe cards (parts or grams) ----------
+let lastRes=[],selIdx=0;
+const measure={mode:"parts",total:10,res:0.1};
+try{const m=saved.measure;if(m&&(m.mode==="parts"||m.mode==="grams")){measure.mode=m.mode;measure.total=Math.min(1000,Math.max(0.5,+m.total||10));measure.res=[0.01,0.1,1].includes(+m.res)?+m.res:0.1}}catch(e){}
+const fmtG=g=>(measure.res>=1?g.toFixed(0):measure.res>=0.1?g.toFixed(1):g.toFixed(2))+" g";
+const roundG=g=>Math.round(g/measure.res)*measure.res;
+function amountCell(n,tot){return measure.mode==="grams"?fmtG(roundG(measure.total*n/tot)):String(n)}
+function scaleWarn(order,tot){
+  if(measure.mode!=="grams")return"";
+  const min=order[order.length-1],g=measure.total*min.n/tot,need=measure.res*10;
+  if(order.length<2||g>=need)return"";
+  const sugg=Math.ceil(need*tot/min.n);
+  return `<p class="scale-warn">${esc(min.p.name)} ${fmtG(roundG(g))}는 저울 최소 단위(${measure.res} g)에 비해 너무 적어 오차가 커요. 총량을 <b class="mono">${sugg} g</b> 이상으로 늘리거나, 남는 물감은 보관하세요.</p>`;
+}
+function renderRecipes(keep){
+  const res=lastRes;shown=[];
+  $("recipes").innerHTML=res.map((r,idx)=>{
+    const tot=r.parts.reduce((a,b)=>a+b,0);
+    const mix=lin2hex(mixLin(r.set,r.parts.map(p=>p/tot)));
+    shown[idx]={mix,d:r.d,set:r.set,parts:r.parts};
+    const [cls,txt]=grade(r.d);
+    const order=r.set.map((p,i)=>({p,n:r.parts[i]})).sort((a,b)=>b.n-a.n);
+    const ratio=measure.mode==="grams"?`총 ${fmtG(measure.total)}`:order.map(o=>o.n).join(" : ");
+    return `<article class="recipe" data-idx="${idx}" tabindex="0" role="button" aria-pressed="false" aria-label="추천 ${idx+1} 배합을 오른쪽 칸에 표시">
+      <div class="mix" style="background:${mix}" title="예상 혼합색 ${mix}"></div>
+      <div style="min-width:0">
+        <div class="rtop"><div class="rhead"><strong>추천 ${idx+1}</strong><span class="cnt${r.simpler?" simple":""}">${r.set.length===1?"단색 그대로":r.set.length+"가지"}${r.simpler?" · 간단 배합":""}</span><span class="match ${cls}">일치도 ${fmtPct(r.d)}</span><span class="de ${cls}">ΔE ${r.d.toFixed(1)} · ${txt}</span>
+          <span class="label mono">${ratio}</span></div>
+          <button class="btn save-btn" data-save="${idx}" aria-label="추천 ${idx+1} 배합을 조색 노트에 저장">노트에 저장</button></div>
+        <div class="bar">${order.map(o=>`<span style="flex:${o.n};background:${o.p.hex}"></span>`).join("")}</div>
+        <div class="parts">${order.map(o=>`<div class="part"><i style="background:${o.p.hex}"></i><span>${esc(o.p.name)} ${bTag(o.p)}<span style="color:var(--muted);font-size:12.5px">${esc(o.p.ko)}</span></span>
+          <span class="p">${amountCell(o.n,tot)}</span><span class="pct">${(o.n/tot*100).toFixed(0)}%</span></div>`).join("")}</div>
+        ${scaleWarn(order,tot)}
+      </div></article>`}).join("");
+  selectRecipe(Math.min(keep||0,Math.max(0,res.length-1)));
+}
+function syncMeasureUI(){
+  $("measureMode").value=measure.mode;$("gTotal").value=measure.total;$("gRes").value=String(measure.res);
+  $("gramOpts").hidden=measure.mode!=="grams";
+}
+function onMeasure(){
+  measure.mode=$("measureMode").value;
+  const t=+$("gTotal").value;if(t>=0.5&&t<=1000)measure.total=t;
+  measure.res=+$("gRes").value||0.1;
+  $("gramOpts").hidden=measure.mode!=="grams";
+  try{const o=JSON.parse(localStorage.getItem(LS)||"{}");o.measure={...measure};localStorage.setItem(LS,JSON.stringify(o))}catch(e){}
+  if(lastRes.length)renderRecipes(selIdx);
+}
+["measureMode","gRes"].forEach(id=>$(id).addEventListener("change",onMeasure));
+$("gTotal").addEventListener("input",onMeasure);
+$("gTotal").addEventListener("change",()=>{$("gTotal").value=measure.total});
+// clicking a recipe shows its mix in the right-hand swatch
+let shown=[];
+function selectRecipe(i){
+  const s=shown[i];if(!s)return;selIdx=i;
+  $("bigMix").style.background=s.mix;
+  $("mixCap").textContent=`추천 ${i+1}번 · 일치도 ${fmtPct(s.d)}`;
+  $("hexMix").textContent=s.mix.toUpperCase()+" · RGB "+rgbText(s.mix);
+  document.querySelectorAll("#recipes .recipe").forEach(el=>{const on=+el.dataset.idx===i;el.classList.toggle("sel",on);el.setAttribute("aria-pressed",String(on))});
+}
+$("recipes").addEventListener("click",e=>{
+  const sb=e.target.closest("[data-save]");if(sb){saveToKit(+sb.dataset.save,sb);return}
+  const el=e.target.closest(".recipe");if(el)selectRecipe(+el.dataset.idx)});
+$("recipes").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;if(e.target.closest("button"))return;const el=e.target.closest(".recipe");if(el){e.preventDefault();selectRecipe(+el.dataset.idx)}});
+
+// ---------- Save / export / import ----------
+const FORMAT="josonja-paints";
+function exportData(){
+  return {format:FORMAT,version:1,savedAt:new Date().toISOString(),maxN:+$("maxN").value,
+    paints:paints.map(p=>({brand:p.brand,name:p.name,owned:p.on,hex:p.hex,calibrated:p.hex!==p.base,custom:p.custom,metal:p.metal})),
+    projects,activeKit,myColors};
+}
+function exportText(){return JSON.stringify(exportData(),null,2)}
+function msg(text,kind){const m=$("ioMsg");m.textContent=text;m.className="io-msg"+(kind?" "+kind:"")}
+function applyData(obj){
+  if(!obj||typeof obj!=="object"||!Array.isArray(obj.paints))throw new Error("물감 목록 형식이 아니에요. 이 조색기에서 내보낸 파일이나 텍스트인지 확인하세요.");
+  let matched=0;
+  for(const it of obj.paints){
+    if(!it||typeof it.name!=="string")continue;
+    const brand=BRANDS[it.brand]?it.brand:"js",nm=it.name.trim().slice(0,40);
+    let p=paints.find(x=>x.brand===brand&&x.name.toLowerCase()===nm.toLowerCase());
+    if(!p&&it.custom&&nm&&typeof it.hex==="string"&&/^#[0-9a-f]{6}$/i.test(it.hex)){p=makePaint(brand,nm,"직접 추가",it.hex.toLowerCase(),it.metal,1,true);paints.push(p)}
+    if(!p)continue;
+    matched++;
+    if(typeof it.owned==="boolean")p.on=it.owned;
+    if(typeof it.hex==="string"&&/^#[0-9a-f]{6}$/i.test(it.hex)){p.hex=it.hex.toLowerCase();prep(p)}
+  }
+  if(!matched)throw new Error("알아볼 수 있는 물감 이름이 없어요.");
+  if([2,3,4,5].includes(obj.maxN))$("maxN").value=String(obj.maxN);
+  // projects: merge — imported kits replace kits with the same id, others are added
+  for(const k of cleanProjects(obj.projects)){const i=projects.findIndex(x=>x.id===k.id);if(i>=0)projects[i]=k;else projects.push(k)}
+  if(Array.isArray(obj.myColors))for(const c of obj.myColors){if(!c||typeof c.code!=="string"||!HEX.test(c.hex))continue;const n={code:c.code.slice(0,12),name:String(c.name||"").slice(0,40),hex:c.hex.toLowerCase()};const i=myColors.findIndex(x=>x.code===n.code);if(i>=0)myColors[i]=n;else myColors.push(n)}
+  renderRack();
+  persist();renderPaints();renderKit();solve();
+  return matched;
+}
+function safeApply(obj,src){
+  try{const n=applyData(obj);msg(`${src}에서 물감 ${n}종 설정을 불러왔어요. 보유 ${paints.filter(p=>p.on).length}종.`,"ok")}
+  catch(e){msg(e.message,"err")}
+}
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,"0");return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}`}
+
+// file export (downloads capability), hidden if unavailable
+let downloadsApi=null;
+$("exportFile").addEventListener("click",async()=>{
+  // outside Claude (e.g. GitHub Pages) a normal browser download works
+  if(!downloadsApi&&!(window.claude&&window.claude.use)){
+    try{const url=URL.createObjectURL(new Blob([exportText()],{type:"application/json"}));const a=document.createElement("a");
+      a.href=url;a.download=`josonja-paints-${stamp()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      msg("파일을 내려받았어요.","ok");return}catch(e){}
+  }
+  if(!downloadsApi){msg("이 화면에서는 파일 저장을 쓸 수 없어요. '텍스트로 복사'로 내보내 메모장 등에 붙여넣어 보관하세요.","err");return}
+  try{await downloadsApi.save({filename:`josonja-paints-${stamp()}.json`,data:exportText()});msg("파일을 저장했어요.","ok")}
+  catch(e){const c=e&&e.code;
+    msg(c==="declined"?"저장을 취소했어요.":c==="rate_limited"?"저장 창이 이미 열려 있어요. 잠시 후 다시 눌러 주세요.":"파일 저장을 할 수 없어요. '텍스트로 복사'를 대신 사용하세요.",c==="declined"?"":"err")}
+});
+$("importFile").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{safeApply(JSON.parse(r.result),"파일")}catch(err){msg("파일을 읽을 수 없어요. JSON 형식인지 확인하세요.","err")}};
+  r.onerror=()=>msg("파일을 읽을 수 없어요.","err");
+  r.readAsText(f);e.target.value="";
+});
+
+// text copy / paste
+$("copyText").addEventListener("click",()=>{
+  const t=exportText();
+  const fallback=()=>{$("ioTextBox").hidden=false;$("toggleText").setAttribute("aria-expanded","true");$("ioText").value=t;$("ioText").select();
+    msg("아래 텍스트가 선택됐어요. Ctrl+C로 복사하세요.","")};
+  try{navigator.clipboard.writeText(t).then(()=>msg("물감 목록을 클립보드에 복사했어요. 메모장 등에 붙여넣어 보관하세요.","ok"),fallback)}catch(e){fallback()}
+});
+$("toggleText").addEventListener("click",()=>{const box=$("ioTextBox");box.hidden=!box.hidden;
+  $("toggleText").setAttribute("aria-expanded",String(!box.hidden));if(!box.hidden)$("ioText").focus()});
+$("applyText").addEventListener("click",()=>{
+  const v=$("ioText").value.trim();if(!v){msg("붙여넣은 내용이 없어요.","err");return}
+  try{safeApply(JSON.parse(v),"텍스트")}catch(e){msg("JSON 형식이 아니에요. 내보낸 텍스트 전체를 붙여넣으세요.","err")}
+});
+
+// account save (db, private per viewer)
+let cloudRef=null;
+function withTimeout(p,ms=10000){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))])}
+async function refreshCloudInfo(){
+  try{const s=await withTimeout(cloudRef.get());
+    $("cloudInfo").textContent=s.exists&&s.data().savedAt?"마지막 저장 "+new Date(s.data().savedAt).toLocaleString("ko-KR"):"아직 저장한 적 없음";
+  }catch(e){$("cloudInfo").textContent=""}
+}
+$("cloudSave").addEventListener("click",async()=>{
+  if(!cloudRef)return;
+  try{await withTimeout(cloudRef.set(exportData()));msg("내 계정에 저장했어요. 다른 기기에서 이 페이지를 열고 '계정에서 불러오기'를 누르면 돼요.","ok");refreshCloudInfo()}
+  catch(e){msg("계정에 저장하지 못했어요. 잠시 후 다시 시도하거나 파일로 내보내세요.","err")}
+});
+$("cloudLoad").addEventListener("click",async()=>{
+  if(!cloudRef)return;
+  try{const s=await withTimeout(cloudRef.get());
+    if(!s.exists){msg("계정에 저장된 물감 목록이 없어요. 먼저 '계정에 저장'을 눌러 주세요.","err");return}
+    safeApply(s.data(),"내 계정")}
+  catch(e){msg("계정에서 불러오지 못했어요. 잠시 후 다시 시도하세요.","err")}
+});
+
+(async()=>{
+  const c=window.claude;if(!c||!c.use)return;
+  c.use("downloads").then(d=>{downloadsApi=d}).catch(()=>{});
+  try{
+    const [db,user]=await Promise.all([c.use("db"),c.use("user")]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    cloudRef=db.doc("data/users/"+id+"/josonja");
+    $("cloudRow").hidden=false;refreshCloudInfo();
+  }catch(e){}
+})();
+
+// ---------- Kit notebook UI ----------
+const curKit=()=>projects.find(k=>k.id===activeKit)||null;
+function kitMsg(t,kind){const m=$("kitMsg");m.textContent=t;m.className="io-msg"+(kind?" "+kind:"")}
+function newKit(name){const k={id:uid(),name:name.slice(0,60),created:new Date().toISOString(),items:[]};projects.push(k);activeKit=k.id;return k}
+function renderKit(){
+  if(!curKit()&&projects.length)activeKit=projects[projects.length-1].id;
+  const k=curKit();
+  $("kitSel").innerHTML=projects.length?projects.map(p=>`<option value="${esc(p.id)}"${p.id===activeKit?" selected":""}>${esc(p.name)} (${p.items.length})</option>`).join("")
+    :`<option value="">아직 프라모델이 없어요</option>`;
+  $("kitSel").disabled=!projects.length;
+  ["kitCopy","kitRename","kitDel"].forEach(id=>$(id).disabled=!k);
+  if(!k){$("kitItems").innerHTML=`<div class="kit-empty"><b>이번에 만들 프라모델 이름을 넣고 '새 프라모델'을 누르세요.</b><br>그다음 2번 조색 배합의 추천 카드에서 <span class="mono">노트에 저장</span>을 누르면 여기에 쌓여요. 이름 없이 저장하면 '내 프라모델'이 자동으로 만들어져요.</div>`;return}
+  $("kitItems").innerHTML=k.items.length?k.items.map(it=>{const [cls]=grade(it.d);const tot=it.parts.reduce((a,b)=>a+b.n,0);
+    return `<article class="kit-item" data-item="${esc(it.id)}">
+      <div class="kit-sw"><span style="background:${it.thex}" title="목표색 ${it.thex}"></span><span style="background:${it.mixHex}" title="혼합색 ${it.mixHex}"></span></div>
+      <div class="kit-body">
+        <div class="kit-title"><b class="mono">${esc(it.code)}</b> <span>${esc(it.tname)}</span><span class="match ${cls}">일치도 ${fmtPct(it.d)}</span></div>
+        <div class="buy-parts">${it.parts.map(p=>`<span class="pl"><i style="background:${p.hex}"></i>${esc(p.name)} ${p.brand==="js"?"":`<span class="brand b-${p.brand}">${BRANDS[p.brand]}</span>`}<b class="mono">${p.n}</b><span class="muted">(${Math.round(p.n/tot*100)}%)</span></span>`).join("")}</div>
+        <input class="kit-memo" type="text" maxlength="120" value="${esc(it.memo)}" placeholder="어디에 칠할지 메모 (예: 차체, 궤도, 조종석)" aria-label="${esc(it.code)} 메모" data-memo="${esc(it.id)}">
+      </div>
+      <div class="kit-act">
+        <button class="btn" data-open="${esc(it.id)}">계산기에서 보기</button>
+        <button class="del kit-del" data-rm="${esc(it.id)}" aria-label="${esc(it.code)} 삭제" title="삭제">✕</button>
+      </div></article>`}).join("")
+    :`<div class="kit-empty"><b>'${esc(k.name)}'에 저장된 조색이 없어요.</b><br>2번 조색 배합의 추천 카드에서 <span class="mono">노트에 저장</span>을 누르세요.</div>`;
+}
+function saveToKit(idx,btn){
+  const s=shown[idx];if(!s)return;
+  let k=curKit();if(!k)k=newKit($("kitNew").value.trim()||"내 프라모델");
+  const parts=s.set.map((p,i)=>({brand:p.brand,name:p.name,hex:p.hex,n:s.parts[i]})).sort((a,b)=>b.n-a.n);
+  const sig=target.code+"|"+parts.map(p=>p.brand+p.name+p.n).join(",");
+  if(k.items.some(it=>it.code+"|"+it.parts.map(p=>p.brand+p.name+p.n).join(",")===sig)){kitMsg(`이 배합은 이미 '${k.name}'에 저장돼 있어요.`,"err");return}
+  k.items.push({id:uid(),code:target.code,tname:target.name,thex:target.hex,mixHex:s.mix,d:s.d,parts,memo:"",savedAt:new Date().toISOString()});
+  persist();renderKit();
+  if(btn){btn.textContent="저장됨 ✓";btn.disabled=true}
+  kitMsg(`${target.code} 추천 ${idx+1}번을 '${k.name}'에 저장했어요.`,"ok");
+}
+$("kitAdd").addEventListener("click",()=>{const n=$("kitNew").value.trim();if(!n){kitMsg("프라모델 이름을 입력하세요.","err");$("kitNew").focus();return}
+  newKit(n);$("kitNew").value="";persist();renderKit();kitMsg(`'${n}' 노트를 만들었어요. 이제 추천 카드에서 '노트에 저장'을 누르세요.`,"ok")});
+$("kitNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("kitAdd").click()}});
+$("kitSel").addEventListener("change",()=>{activeKit=$("kitSel").value;persist();renderKit();kitMsg("")});
+$("kitRename").addEventListener("click",()=>{const k=curKit();if(!k)return;const n=$("kitNew").value.trim();
+  if(!n){kitMsg("입력칸에 새 이름을 쓰고 '이름 바꾸기'를 누르세요.","err");$("kitNew").focus();return}
+  k.name=n.slice(0,60);$("kitNew").value="";persist();renderKit();kitMsg(`이름을 '${k.name}'(으)로 바꿨어요.`,"ok")});
+let delArm=0;
+$("kitDel").addEventListener("click",()=>{const k=curKit();if(!k)return;const b=$("kitDel");
+  if(Date.now()-delArm>4000){delArm=Date.now();b.textContent="한 번 더 누르면 삭제";kitMsg(`'${k.name}'과(와) 저장된 조색 ${k.items.length}개가 지워져요. 되돌릴 수 없어요.`,"err");
+    setTimeout(()=>{if(Date.now()-delArm>=4000)b.textContent="삭제"},4100);return}
+  delArm=0;b.textContent="삭제";projects=projects.filter(x=>x!==k);activeKit="";persist();renderKit();kitMsg(`'${k.name}' 노트를 삭제했어요.`,"ok")});
+$("kitCopy").addEventListener("click",()=>{const k=curKit();if(!k)return;
+  const t=`[${k.name}] 조색 노트\n`+k.items.map(it=>{const tot=it.parts.reduce((a,b)=>a+b.n,0);
+    return `- ${it.code} ${it.tname}${it.memo?" ("+it.memo+")":""} · 일치도 ${fmtPct(it.d)}\n  `+it.parts.map(p=>`${BRANDS[p.brand]} ${p.name} ${p.n}`).join(" : ")+` (총 ${tot}파트)`}).join("\n");
+  try{navigator.clipboard.writeText(t).then(()=>kitMsg("노트를 텍스트로 복사했어요. 메모장이나 카톡에 붙여넣으세요.","ok"),()=>kitMsg("복사가 막혀 있어요. 위 '내 물감' 메뉴의 텍스트 내보내기를 사용하세요.","err"))}
+  catch(e){kitMsg("복사가 막혀 있어요.","err")}});
+$("kitItems").addEventListener("change",e=>{const m=e.target.closest("[data-memo]");if(!m)return;const k=curKit();if(!k)return;
+  const it=k.items.find(x=>x.id===m.dataset.memo);if(it){it.memo=m.value.slice(0,120);persist();kitMsg("메모를 저장했어요.","ok")}});
+$("kitItems").addEventListener("click",e=>{const k=curKit();if(!k)return;
+  const rm=e.target.closest("[data-rm]");if(rm){k.items=k.items.filter(x=>x.id!==rm.dataset.rm);persist();renderKit();kitMsg("조색 하나를 노트에서 지웠어요.","ok");return}
+  const op=e.target.closest("[data-open]");if(op){const it=k.items.find(x=>x.id===op.dataset.open);if(!it)return;
+    if(!setTargetByCode(it.code))target={code:it.code,name:it.tname,hex:it.thex,fin:"f"};
+    renderRack();solve();document.getElementById("h-result").scrollIntoView({behavior:"smooth",block:"start"})}});
+
+// shelf open/closed is a per-viewer convenience: closed by default once paints are set up
+try{if(localStorage.getItem("tj-shelf-open")==="1")$("shelf").open=true}catch(e){}
+$("shelf").addEventListener("toggle",()=>{try{localStorage.setItem("tj-shelf-open",$("shelf").open?"1":"0")}catch(e){}});
+
+
+// size panels 1·2 so the whole of panel 2 is visible without scrolling the page when it fits
+function fitPanels(){
+  const g=document.querySelector(".grid");if(!g)return;
+  if(innerWidth<861){g.style.removeProperty("--panelH");return}
+  const top=g.getBoundingClientRect().top+scrollY,avail=innerHeight-top-16;
+  if(avail>=560)g.style.setProperty("--panelH",avail+"px");else g.style.removeProperty("--panelH");
+}
+addEventListener("resize",fitPanels);
+$("shelf").addEventListener("toggle",()=>requestAnimationFrame(fitPanels));
+document.fonts&&document.fonts.ready.then(fitPanels);
+syncMeasureUI();renderRack();renderPaints();renderKit();solve();fitPanels();
+</script>
+
+</body>
+</html>

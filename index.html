@@ -355,6 +355,10 @@ details.help{background:var(--surface);border:1px solid var(--line);border-radiu
 }
 
 .foot{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.7;max-width:80ch}
+
+/* compare captions: always two lines (name / colour code) so both swatches start at the same height */
+.cmp-cap{flex-direction:column;flex-wrap:nowrap;gap:1px;justify-content:flex-start}
+.cmp-cap b,.cmp-cap .mono{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 </style>
 </head>
 <body>

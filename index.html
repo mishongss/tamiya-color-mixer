@@ -447,6 +447,7 @@ details.help{background:var(--surface);border:1px solid var(--line);border-radiu
           <button class="chip" data-s="all" aria-pressed="true">전체</button>
           <button class="chip" data-s="X" aria-pressed="false">X 유광</button>
           <button class="chip" data-s="XF" aria-pressed="false">XF 무광</button>
+          <button class="chip" data-s="ETC" aria-pressed="false">다른 에나멜</button>
           <button class="chip" data-s="MY" aria-pressed="false">내 색 <span id="myCount" class="mono"></span></button>
         </div>
       </div>
@@ -715,10 +716,16 @@ if(saved.maxN)$("maxN").value=saved.maxN;
 // user-added target colours ("내 색"), saved with the rest of the settings: {code:"MY-n", name, hex}
 let myColors=(Array.isArray(saved.myColors)?saved.myColors:[]).filter(c=>c&&typeof c.code==="string"&&HEX.test(c.hex))
   .map(c=>({code:c.code.slice(0,12),name:String(c.name||"").slice(0,40),hex:c.hex.toLowerCase()}));
-const allTargets=()=>[...TAMIYA,...myColors.map(c=>[c.code,c.name,c.hex,"f",1])];
+const OTHER=[ // 다른 브랜드 에나멜(워싱·스트리킹). 색은 병/칠한 사진 기준 대략값
+ ["AK 045","Dark Brown Wash (AK)","#3b2a1e"],["AK 012","Streaking Grime (AK)","#5a4a36"],
+ ["AK 013","Rust Streaks (AK)","#8a4a24"],["AK 014","Winter Streaking Grime (AK)","#9a9488"],
+ ["AK 300","Dark Wash (AK)","#2b2622"],["AK 093","Wash for Interiors (AK)","#6b5b48"],
+ ["AMMO Streaking Rust","Streaking Rust (AMMO Mig)","#8b4b26"],["AMMO Dark Brown Wash","Dark Brown Wash (AMMO Mig)","#3a2b20"]
+].map(([c,n,h])=>[c,n,h,"f",0,"ETC"]);
+const allTargets=()=>[...TAMIYA,...OTHER,...myColors.map(c=>[c.code,c.name,c.hex,"f",1])];
 function renderRack(){
   const q=$("q").value.trim().toLowerCase();
-  const items=allTargets().filter(t=>(series==="all"||(series==="MY"?t[4]:t[0].split("-")[0]===series))&&(!q||t[0].toLowerCase().includes(q)||t[1].toLowerCase().includes(q)));
+  const items=allTargets().filter(t=>(series==="all"||(series==="MY"?t[4]:series==="ETC"?t[5]==="ETC":!t[5]&&t[0].split("-")[0]===series))&&(!q||t[0].toLowerCase().includes(q)||t[1].toLowerCase().includes(q)));
   $("rack").innerHTML=items.length?items.map(([c,n,h,f,my])=>`<button class="sw${my?" mine":""}" data-c="${esc(c)}" aria-pressed="${target.code===c}" title="${esc(c+" "+n)}">
     <div class="cap${f==="m"?" metal":""}" style="background:${h}"></div><div class="meta"><span class="code">${esc(c)}</span><span class="nm">${esc(n||h.toUpperCase())}</span></div></button>`).join("")
     :series==="MY"&&!q?`<p class="busy">아직 추가한 색이 없어요. 아래에 RGB 값을 넣고 '목록에 추가'를 누르세요.</p>`

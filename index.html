@@ -718,6 +718,11 @@ if(saved.maxN)$("maxN").value=saved.maxN;
 let myColors=(Array.isArray(saved.myColors)?saved.myColors:[]).filter(c=>c&&typeof c.code==="string"&&HEX.test(c.hex))
   .map(c=>({code:c.code.slice(0,12),name:String(c.name||"").slice(0,40),hex:c.hex.toLowerCase()}));
 const OTHER=[ // AK·AMMO 에나멜(워싱·스트리킹). 색은 병/칠한 사진 기준 대략값
+ ["AK 046","Light Rust Wash (AK)","#a3622f"],["AK 024","Dark Streaking Grime (AK)","#3e3328"],
+ ["AK 025","Fuel Stains (AK)","#4a3a22"],["AK 026","Slimy Grime Light (AK)","#6e5a33"],
+ ["AK 027","Slimy Grime Dark (AK)","#3a3020"],["AK 083","Track Wash (AK)","#4b3a2c"],
+ ["AK 084","Engine Grime (AK)","#2f2a22"],["AK 066","OIF & OEF US Vehicles Wash (AK)","#7a5f42"],
+ ["AK 070","Brown-Blue Wash for Panzer Grey (AK)","#3a3536"],["AK 076","NATO Wash (AK)","#33302a"],
  ["AK 045","Dark Brown Wash (AK)","#3b2a1e"],["AK 012","Streaking Grime (AK)","#5a4a36"],
  ["AK 013","Rust Streaks (AK)","#8a4a24"],["AK 014","Winter Streaking Grime (AK)","#9a9488"],
  ["AK 300","Dark Wash (AK)","#2b2622"],["AK 093","Wash for Interiors (AK)","#6b5b48"],
